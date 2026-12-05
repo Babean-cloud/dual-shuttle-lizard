@@ -1,0 +1,11 @@
+=== B2 puller_R | parts 8 | connectors 2 ===
+PART B2_puller_body_R | min (506, 948, 153) max (582, 1060, 259)
+PART B2_puller_block_R | min (490, 976, 153) max (510, 1006, 171)
+PART B2_puller_block_R | min (490, 1026, 153) max (510, 1056, 171)
+PART B2_puller_seal_R | min (491, 974, 154) max (506, 976, 171)
+PART B2_puller_seal_R | min (491, 1006, 154) max (506, 1008, 171)
+PART B2_puller_seal_R | min (491, 1024, 154) max (506, 1026, 171)
+PART B2_puller_seal_R | min (491, 1056, 154) max (506, 1058, 171)
+PART B2_puller_blower_R | min (516, 1008, 168) max (578, 1074, 228)
+MC MC_J15_puller_R | at (490, 976, 161) z (0, 1, 0)
+MC MC_J16_puller_R | at (530, 1000, 305) z (0, 0, 1)

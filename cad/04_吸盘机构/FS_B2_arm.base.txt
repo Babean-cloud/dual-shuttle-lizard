@@ -1,0 +1,9 @@
+=== B2 arm | parts 6 | connectors 2 ===
+PART B2_arm_body_R | min (508, 720, 250) max (552, 1022, 340)
+PART B2_arm_J17_socket_R | min (516, 688, 290) max (546, 750, 320)
+PART B2_arm_J16_lockseat_R | min (522, 1020, 261) max (538, 1048, 290)
+PART B2_arm_J16_lockpin_R | min (525, 1035, 252) max (535, 1045, 290)
+PART B2_arm_J16_solenoid_R | min (521, 1031, 290) max (545, 1049, 312)
+PART B2_arm_J17_boot_R | min (514, 686, 290) max (537, 709, 320)
+MC MC_J16_arm_R | at (530, 1000, 305) z (0, 0, 1)
+MC MC_J17_arm_R | at (530, 702, 305) z (0, 1, 0)

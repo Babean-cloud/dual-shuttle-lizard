@@ -1,0 +1,10 @@
+=== B2 pad | parts 8 | connectors 1 ===
+PART B2_pad_back_R | min (491, 592, 230) max (526, 812, 380)
+PART B2_pad_foam_R | min (466, 600, 238) max (491, 804, 372)
+PART B2_pad_friction_R | min (464, 592, 230) max (491, 812, 380)
+PART B2_pad_hook_R | min (455, 684, 346) max (516, 720, 386)
+PART B2_pad_J17_ball_R | min (516, 690, 293) max (540, 714, 317)
+PART B2_pad_hose_port_R | min (516, 761, 269) max (542, 783, 291)
+PART B2_pad_hose_port_R | min (516, 746, 276) max (526, 754, 284)
+PART B2_pad_leadin_R | min (464, 812, 238) max (516, 830, 372)
+MC MC_J17_pad_R | at (530, 702, 305) z (0, 1, 0)

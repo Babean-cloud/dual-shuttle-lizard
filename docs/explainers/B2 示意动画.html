@@ -1,0 +1,283 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>B2 示意动画</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* 布局：16:9 舞台（可直接录屏）+ 下方一条控制栏；录制模式隐藏控制栏 */
+:root{
+  --bg:#eef1ef; --stage:#fbfcfb; --fg:#1d2321; --muted:#5f6b67; --line:#cfd6d3;
+  --frame:#36598a; --alu:#a9b3b8; --dark:#2a2f33; --rubber:#3b3f42; --deck:#7d8a86;
+  --accent:#0f8a7a; --bag:#c9823a; --bagline:#8a5420; --pad:#1f7fbf; --warn:#c0392b; --floor:#9aa39f;
+  --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121615; --stage:#1a201e; --fg:#e3eae7; --muted:#9aa8a3; --line:#33403c;
+  --frame:#6f97cf; --alu:#7d878c; --dark:#c9d1d4; --rubber:#555c60; --deck:#8f9d99;
+  --accent:#4fd1bd; --bag:#d9964f; --bagline:#f0c08a; --pad:#5fb0e8; --warn:#ff7b6b; --floor:#56605c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121615; --stage:#1a201e; --fg:#e3eae7; --muted:#9aa8a3; --line:#33403c;
+  --frame:#6f97cf; --alu:#7d878c; --dark:#c9d1d4; --rubber:#555c60; --deck:#8f9d99;
+  --accent:#4fd1bd; --bag:#d9964f; --bagline:#f0c08a; --pad:#5fb0e8; --warn:#ff7b6b; --floor:#56605c; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px}
+.wrap{max-width:1280px;margin:0 auto;padding-block:16px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
+.stage{position:relative;width:100%;aspect-ratio:16/9;max-width:100%;background:var(--stage);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{font:inherit;font-size:13px;color:var(--fg);background:var(--stage);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on{background:var(--accent);border-color:var(--accent);color:var(--stage)}
+.hint{color:var(--muted);font-size:12.5px;line-height:1.6}
+body.rec .bar,body.rec .hint,body.rec h1{display:none}
+body.rec .wrap{max-width:none;padding-block:0}
+body.rec .stage{border:none;border-radius:0}
+h1{font-size:18px;margin:0;font-weight:500}
+@media (prefers-reduced-motion: reduce){button{transition:none}}
+</style>
+<div class="wrap">
+  <h1>B2 末端 · 示意动画（录屏后备）</h1>
+  <div class="stage"><canvas id="cv" aria-label="B2 末端动作示意动画"></canvas></div>
+  <div class="bar">
+    <div class="grp">
+      <button id="bAll">▶ 连续播放全部</button>
+      <button id="bPause">暂停</button>
+      <button id="bReplay">重播本段</button>
+    </div>
+    <div class="grp" id="scenes"></div>
+    <div class="grp">
+      <button data-sp="0.5">0.5×</button><button data-sp="1" class="on">1×</button><button data-sp="2">2×</button>
+      <button id="bRec">录制模式（H 退出）</button>
+    </div>
+  </div>
+  <p class="hint">用法：点"连续播放全部"约 2 分钟，可直接录屏当动画；也可以只播某一段，剪进 Onshape 动画里补缺。录制前点"录制模式"隐藏按钮，再按浏览器 F11 全屏。空格 = 暂停 / 继续。示意图按真实尺寸比例画，零件做了简化。</p>
+</div>
+<script>
+(function(){
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const W=1600,H=900;
+let C={};
+function readColors(){const s=getComputedStyle(document.documentElement);['stage','fg','muted','line','frame','alu','dark','rubber','deck','accent','bag','bagline','pad','warn','floor'].forEach(k=>C[k]=s.getPropertyValue('--'+k).trim());}
+function resize(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.max(1,Math.round(r.width*d));cv.height=Math.max(1,Math.round(r.height*d));}
+window.addEventListener('resize',resize);
+const ez=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+const seg=(t,a,b)=>ez((t-a)/(b-a));
+const lerp=(a,b,k)=>a+(b-a)*k;
+const FONT='"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
+// 视图：u,v (mm) → 画布 px
+function View(s,ox,oy){return{s,ox,oy,X:u=>ox+u*s,Y:v=>oy-v*s};}
+function poly(V,pts,fill,stroke,lw){ctx.beginPath();pts.forEach((p,i)=>{const x=V.X(p[0]),y=V.Y(p[1]);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1.5;ctx.stroke();}}
+function box(V,u0,u1,v0,v1,fill,stroke,lw){poly(V,[[u0,v0],[u1,v0],[u1,v1],[u0,v1]],fill,stroke,lw);}
+function line(V,a,b,col,lw){ctx.beginPath();ctx.moveTo(V.X(a[0]),V.Y(a[1]));ctx.lineTo(V.X(b[0]),V.Y(b[1]));ctx.strokeStyle=col;ctx.lineWidth=lw||2;ctx.lineCap='round';ctx.stroke();}
+function dot(V,p,r,col){ctx.beginPath();ctx.arc(V.X(p[0]),V.Y(p[1]),r,0,7);ctx.fillStyle=col;ctx.fill();}
+function label(V,p,txt,col,dx,dy,align){ctx.font='500 22px '+FONT;ctx.fillStyle=col||C.muted;ctx.textAlign=align||'left';ctx.textBaseline='middle';ctx.fillText(txt,V.X(p[0])+(dx||0),V.Y(p[1])+(dy||0));}
+function rot(p,o,deg){const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),x=p[0]-o[0],y=p[1]-o[1];return[o[0]+x*c-y*s,o[1]+x*s+y*c];}
+function arrow(V,a,b,col){line(V,a,b,col,3);const x1=V.X(a[0]),y1=V.Y(a[1]),x2=V.X(b[0]),y2=V.Y(b[1]),an=Math.atan2(y2-y1,x2-x1);ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-14*Math.cos(an-0.45),y2-14*Math.sin(an-0.45));ctx.lineTo(x2-14*Math.cos(an+0.45),y2-14*Math.sin(an+0.45));ctx.closePath();ctx.fillStyle=col;ctx.fill();}
+function bagBox(V,u0,u1,v0,v1){box(V,u0,u1,v0,v1,C.bag,C.bagline,2);}
+
+// ---------- 侧视（Y 向右为前，Z 向上）----------
+// st: zb 横梁底, th 四杆角(+45 上位 / −45 下位), fold 铲翻起角, dy 整机前后移动, bag
+function side(V,st){
+  const dy=st.dy||0,zb=st.zb;
+  line(V,[-900,0],[2600,0],C.floor,3);
+  // 履带
+  box(V,-540+dy,800+dy,0,98,C.rubber,null);box(V,-530+dy,790+dy,100,120,C.frame,null);
+  [[-491,49,40],[751,49,35]].forEach(w=>{ctx.beginPath();ctx.arc(V.X(w[0]+dy),V.Y(w[1]),w[2]*V.s,0,7);ctx.fillStyle=C.dark;ctx.fill();});
+  // 甲板（斜）
+  poly(V,[[-570+dy,189],[660+dy,235],[660+dy,183],[-570+dy,137]],C.deck,null);
+  // 立柱 + 斜撑
+  box(V,540+dy,620+dy,130,1100,C.frame,null);line(V,[-300+dy,125],[540+dy,890],C.frame,6);
+  // 滑架 + 横梁
+  box(V,620+dy,670+dy,zb-5,zb+260,C.alu,null);box(V,670+dy,770+dy,zb,zb+85,C.frame,null);
+  // 小车
+  box(V,772+dy,822+dy,zb-60,zb+90,C.alu,C.dark,1);
+  // 平行四杆
+  const L=120.2,a=st.th*Math.PI/180;const A=[822+dy,zb-10],B=[822+dy,zb-40];
+  const Cc=[A[0]+L*Math.cos(a),A[1]+L*Math.sin(a)],D=[B[0]+L*Math.cos(a),B[1]+L*Math.sin(a)];
+  line(V,A,Cc,C.dark,5);line(V,B,D,C.dark,5);
+  box(V,Cc[0]-20,Cc[0]-4,D[1]-15,Cc[1]+10,C.alu,C.dark,1);
+  [A,B,Cc,D].forEach(p=>dot(V,p,5,C.accent));
+  // 铲（绕 J12 铰心翻起）
+  const Hh=[Cc[0]+5,Cc[1]+5];
+  const sh=[[5,-50],[615,-50],[615,-35],[69,10],[5,10]].map(p=>rot([Hh[0]+p[0],Hh[1]+p[1]],Hh,st.fold));
+  poly(V,sh,C.alu,C.dark,1.5);
+  line(V,rot([Hh[0]+69,Hh[1]+11],Hh,st.fold),rot([Hh[0]+615,Hh[1]-34],Hh,st.fold),C.rubber,4);
+  dot(V,Hh,5,C.accent);
+  return{tip:rot([Hh[0]+615,Hh[1]-35],Hh,st.fold),shBot:Hh[1]-50,H:Hh,beltTopAt:y=>Hh[1]+10-45*(y-Hh[0]-69)/(546)};
+}
+
+// ---------- 正视（X 向右，Z 向上）----------
+function front(V,st){
+  // 货舱轮廓（下货舱示意）
+  ctx.beginPath();ctx.moveTo(V.X(-1550),V.Y(1050));ctx.quadraticCurveTo(V.X(-1500),V.Y(150),V.X(-1150),V.Y(0));ctx.lineTo(V.X(1150),V.Y(0));ctx.quadraticCurveTo(V.X(1500),V.Y(150),V.X(1550),V.Y(1050));ctx.strokeStyle=C.floor;ctx.lineWidth=3;ctx.stroke();
+  // 已码好的第 1 层行李（远处）
+  [[-1100,-700],[-650,-250],[250,650],[700,1100]].forEach(b=>box(V,b[0],b[1],0,250,null,C.line,2));
+  label(V,[-1080,270],'已码好的行李（远处）',C.muted,0,-12);
+  [[-700,-250],[-225,225],[250,700]].forEach(r=>box(V,r[0],r[1],0,120,C.rubber,null));
+  [-1,1].forEach(k=>box(V,k*590,k*650,130,1100,C.frame,null));
+  const zb=st.zb;
+  box(V,-750,750,zb,zb+85,C.frame,null);
+  [-1,1].forEach(k=>{const h=[k*750,zb+85];const pts=[[0,0],[310,0],[310,-85],[0,-85]].map(p=>rot([h[0]+k*p[0],h[1]+p[1]],h,k*st.fold));poly(V,pts,C.frame,C.dark,1);dot(V,h,5,C.accent);});
+  // 两台小车 + 铲
+  st.carts.forEach(c=>{const bot=c.down?zb-140:zb+30;box(V,c.x-230,c.x+230,bot,bot+45,C.alu,C.dark,1.5);box(V,c.x-100,c.x+100,zb-60,zb+90,C.alu,C.dark,1);if(c.bag)bagBox(V,c.x-200,c.x+200,bot+45,bot+295);});
+}
+
+// ---------- 俯视（X 向右，Y 向上 = 往舱里）----------
+function topFull(V,st){
+  [[-700,-250],[-225,225],[250,700]].forEach(r=>box(V,r[0],r[1],-540,800,null,C.line,2));
+  box(V,-310,310,-570,660,C.deck,null);
+  for(let y=-500;y<640;y+=90)line(V,[-300,y],[300,y],C.stage,1);
+  [-1,1].forEach(k=>box(V,k*590,k*650,540,620,C.frame,null));
+  box(V,-750,750,670,770,C.frame,null);
+  [-1,1].forEach(k=>box(V,k*750,k*835,670,770,C.dark,null));
+  label(V,[-1050,720],'翻折段立起',C.muted,0,0);
+  st.carts.forEach(c=>{
+    box(V,c.x-230,c.x+230,905,1525,c.down?C.dark:C.alu,C.dark,1.5);
+    for(let k=0;k<3;k++){const x0=c.x-209+k*144;box(V,x0,x0+132,980,1515,C.rubber,null);}
+    box(V,c.x-100,c.x+100,772,822,C.alu,C.dark,1);
+    if(c.down)label(V,[c.x,1215],'下位（贴地）',C.stage,0,0,'center');
+  });
+}
+
+// 俯视放大：一只铲 + 吸盘拖车 + 摆臂 + 吸盘
+// st: s15 拖车行程, al 摆臂角(0 停放, −90 向里, −180 前向), bag:{x0,x1,y0,y1}
+function topPuller(V,st){
+  // 舱壁
+  line(V,[960,700],[960,2300],C.floor,4);label(V,[975,1950],'舱壁',C.muted,0,0);
+  const VW=V;V=View(V.s,V.ox+(st.dx||0)*V.s,V.oy);   // dx = 小车横移（整只铲 + 拖车一起动），行李和舱壁不动
+  box(V,20,480,905,1525,C.alu,C.dark,1.5);
+  box(V,20,480,919,979,C.dark,null);
+  for(let k=0;k<3;k++){const x0=41+k*141;box(V,x0,x0+134,985,1515,C.rubber,null);}
+  box(V,480,490,989,1517,C.dark,null);
+  const s=st.s15;
+  box(V,481,516,991+s,1071+s,C.frame,C.dark,1);
+  box(V,516,574,971+s,1059+s,C.frame,C.dark,1);
+  const P=[530,1015+s];
+  // D 形分度板
+  ctx.beginPath();ctx.arc(V.X(P[0]),V.Y(P[1]),52*V.s,-Math.PI/2-1.38,Math.PI/2+1.38,true);ctx.closePath();ctx.fillStyle=C.alu;ctx.fill();ctx.strokeStyle=C.dark;ctx.lineWidth=1;ctx.stroke();
+  const a=st.al*Math.PI/180;
+  const vx=0*Math.cos(a)-(-1)*Math.sin(a), vy=0*Math.sin(a)+(-1)*Math.cos(a);
+  const E=[P[0]+280*vx,P[1]+280*vy];
+  line(V,P,E,C.dark,9);dot(V,P,8,C.accent);
+  const ball=[P[0]+298*vx,P[1]+298*vy];
+  // 吸盘法线：停放朝 −X，工作位朝 +Y，中间插值
+  const k=Math.min(1,Math.max(0,-st.al/90));const na=lerp(Math.PI,Math.PI/2,k);
+  const n=[Math.cos(na),Math.sin(na)],tg=[-n[1],n[0]];
+  const c0=[ball[0]+20*n[0],ball[1]+20*n[1]];
+  const q=(u,w)=>[c0[0]+u*tg[0]+w*n[0],c0[1]+u*tg[1]+w*n[1]];
+  poly(V,[q(-110,0),q(110,0),q(110,25),q(-110,25)],C.pad,null);
+  poly(V,[q(-110,25),q(110,25),q(110,50),q(-110,50)],C.rubber,null);
+  line(V,E,ball,C.dark,4);dot(V,ball,6,C.pad);
+  if(st.bag){const b=st.bag;bagBox(VW,b.x0,b.x1,b.y0,b.y1);}
+  return{P,pad:q(0,50)};
+}
+
+// ---------- 场景 ----------
+const CAP=(t)=>t;
+const scenes=[
+ {name:'片头',dur:5,cap:'',draw(t){
+   ctx.fillStyle=C.fg;ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.globalAlpha=seg(t,0,0.3);ctx.font='700 64px '+FONT;ctx.fillText('B2 窄体机货舱自动装卸末端',W/2,380);
+   ctx.font='400 30px '+FONT;ctx.fillStyle=C.muted;ctx.fillText('3 条低矮履带 · 升降横梁 · 双皮带铲 · 吸盘拖车',W/2,460);
+   ctx.fillText('A321neo 前 / 后货舱',W/2,510);ctx.globalAlpha=1;}},
+ {name:'过门后展开',dur:14,cap:'过门时铲板竖起、横梁升高；进舱后铲放平，横梁降到接件高度',draw(t){
+   const V=View(0.55,560,820);
+   const fold=lerp(90,0,seg(t,0.08,0.45)),zb=lerp(380,140,seg(t,0.55,0.95));
+   const r=side(V,{zb,th:45,fold});
+   label(V,[-480,160],'履带',C.fg,0,-24);label(V,[-300,250],'甲板（单道，固定）',C.fg,0,-30);label(V,[560,1100],'立柱',C.fg,12,10);
+   label(V,[700,zb+85],'横梁',C.fg,0,-22);
+   label(V,[r.H[0],r.H[1]],t<0.5?'铲板人工翻折 J12':'横梁下降 J07',C.accent,30,-60);
+   if(t>0.55&&t<0.95)arrow(V,[1500,560],[1500,360],C.accent);}},
+ {name:'中线接件',dur:18,cap:'两铲轮流到中线接件；接满的那只移到等待位，降到下位贴地',draw(t){
+   const V=View(0.33,800,640);
+   const xl=t<0.8?lerp(-250,-500,seg(t,0.02,0.14)):lerp(-500,0,seg(t,0.8,0.97));
+   const xr=t<0.55?lerp(250,0,seg(t,0.16,0.3)):lerp(0,500,seg(t,0.55,0.68));
+   const down=t>0.72;
+   const carts=[{x:xl},{x:xr,down}];
+   topFull(V,{carts});
+   // 行李：沿甲板 → 越过横梁 → 落到中线的右铲上 → 跟铲走
+   let by,bx=0;
+   if(t<0.32){by=-450;}else if(t<0.52){by=lerp(-450,1000,seg(t,0.32,0.52));}else{by=1000;bx=xr;}
+   const show=t>0.3;
+   if(show)bagBox(V,bx-200,bx+200,by,by+550);
+   label(V,[-300,-620],'FPC → 过渡带 → 甲板',C.muted,0,10);
+   const ph=t<0.15?'左铲先让开（J10_L）':t<0.32?'右铲到中线（J10_R）':t<0.55?'行李沿甲板越梁落到铲上':t<0.72?'右铲去等待位':t<0.8?'四杆降到下位 J04a':'左铲到中线接下一件';
+   ctx.font='500 28px '+FONT;ctx.fillStyle=C.accent;ctx.textAlign='left';ctx.fillText(ph,60,60);}},
+ {name:'第 1 层铺放',dur:14,cap:'铲在下位贴地：铲带向前转、底盘同步后退，行李平铺到地板上',draw(t){
+   const V=View(0.55,560,820);
+   const dy=lerp(0,-650,seg(t,0.15,0.9));
+   const r=side(V,{zb:140,th:-45,fold:0,dy});
+   const bw=550,bh=250,y0=1000;            // 行李在世界坐标里基本不动
+   const tipY=r.tip[0];
+   const k=ez((tipY-(y0+bw*0.5))/-120+0.5);  // 铲尖退过行李中点时落地
+   const z0=lerp(r.shBot+25,0,Math.min(1,Math.max(0,k)));
+   bagBox(V,y0,y0+bw,z0,z0+bh);
+   line(V,[1700,0],[1700,900],C.floor,4);label(V,[1690,700],'前面已码好的行李墙',C.muted,0,0,'right');
+   if(t>0.15&&t<0.9){arrow(V,[200,600],[-150,600],C.accent);label(V,[30,600],'底盘后退',C.accent,0,-26,'center');
+     arrow(V,[tipY-300,r.shBot+120],[tipY-120,r.shBot+120],C.pad);label(V,[tipY-210,r.shBot+120],'铲带向前',C.pad,0,-26,'center');}}},
+ {name:'升层 · 翻折段放平',dur:16,cap:'横梁升到 300 mm 以上时两端翻折段放平，横梁变长，铲能够到舱壁',draw(t){
+   const V=View(0.42,800,820);
+   const zb=lerp(140,360,seg(t,0.05,0.35)),fold=lerp(90,0,seg(t,0.4,0.65)),xr=lerp(250,950,seg(t,0.7,0.95));
+   front(V,{zb,fold,carts:[{x:-250},{x:xr,bag:true}]});
+   label(V,[-600,zb+85],'横梁',C.fg,0,-24);label(V,[750,zb+85],'翻折段（J09）',C.accent,40,-40);label(V,[620,1100],'立柱',C.fg,14,12);
+   const ph=t<0.38?'横梁升高 J07':t<0.68?'翻折段放平 J09':'小车走到翻折段上 J10';
+   ctx.font='500 28px '+FONT;ctx.fillStyle=C.accent;ctx.textAlign='left';ctx.fillText(ph,60,60);}},
+ {name:'卸货：吸—拖—接',dur:20,cap:'吸盘贴住行李前表面，拖车沿铲往回拉，行李滑上皮带；铲不进行李堆',draw(t){
+   const V=View(0.55,560,1270);
+   const s15=t<0.6?lerp(0,435,seg(t,0.05,0.25)):lerp(435,0,seg(t,0.6,0.88));
+   const al=t<0.88?lerp(0,-90,seg(t,0.28,0.45)):lerp(-90,0,seg(t,0.9,0.99));
+   let bag={x0:50,x1:450,y0:1522,y1:2072};
+   if(t>0.6){const d=435-s15;bag={x0:50,x1:450,y0:1522-d,y1:2072-d};}
+   topPuller(V,{s15,al,bag});
+   label(V,[250,960],'皮带铲（俯视）',C.stage,0,0,'center');
+   const ph=t<0.27?'拖车沿导轨前出（J15）':t<0.5?'摆臂向里，吸盘对准行李（J16）':t<0.6?'风机开，吸住':t<0.88?'拖车往回拉，行李滑上铲':'松开，摆臂回到停放';
+   ctx.font='500 28px '+FONT;ctx.fillStyle=C.accent;ctx.textAlign='left';ctx.fillText(ph,60,60);
+   if(t>0.5&&t<0.6){ctx.globalAlpha=0.5+0.5*Math.sin(t*200);label(V,[250,1505],'吸附',C.pad,0,-30,'center');ctx.globalAlpha=1;}}},
+ {name:'贴壁行李',dur:28,cap:'贴壁行李：先前向吸住、边拉边让铲往中间走，把行李带离舱壁；再按普通方式吸—拖—接',draw(t){
+   const V=View(0.55,560,1270);
+   const al=t<0.58?lerp(0,-180,seg(t,0,0.1)):lerp(-180,-90,seg(t,0.7,0.78));
+   const s15=t<0.23?lerp(0,280,seg(t,0.1,0.18)):t<0.5?lerp(280,142,seg(t,0.23,0.45)):t<0.7?lerp(142,0,seg(t,0.5,0.58)):t<0.9?lerp(0,435,seg(t,0.78,0.86)):lerp(435,0,seg(t,0.9,1));
+   const dx=t<0.5?lerp(130,-170,seg(t,0.23,0.45)):lerp(-170,190,seg(t,0.58,0.7));
+   const k4=seg(t,0.23,0.45),pull=t>0.9?435-s15:0;
+   const bag={x0:540-300*k4,x1:940-300*k4,y0:1663-138*k4-pull,y1:2113-138*k4-pull};
+   topPuller(V,{s15,al,dx,bag});
+   const ph=t<0.1?'① 摆臂转到前向（J16 −180°）':t<0.18?'② 拖车前出，吸盘贴住行李前表面（J15）':t<0.23?'③ 吸住':t<0.45?'④ 拖车往回拉，同时小车带着铲往中间走（J15 + J10）':t<0.5?'⑤ 松开：行李已离开舱壁、靠向中间':t<0.58?'⑥ 拖车退回':t<0.7?'⑦ 小车把铲对正行李（J10）':t<0.78?'⑧ 摆臂转到向里（J16 −90°）':t<0.86?'⑨ 拖车前出，吸盘贴住行李':t<0.9?'⑩ 吸住':'⑪ 拖回，行李滑上铲（同普通卸货）';
+   ctx.font='500 28px '+FONT;ctx.fillStyle=C.accent;ctx.textAlign='left';ctx.fillText(ph,60,60);
+   if(t>0.23&&t<0.45){arrow(V,[200,1300],[-100,1300],C.accent);label(V,[50,1300],'铲往中间走',C.accent,0,-26,'center');}
+   if(t>0.58&&t<0.7){arrow(V,[0,1300],[300,1300],C.accent);label(V,[150,1300],'对正行李',C.accent,0,-26,'center');}}}, {name:'片尾',dur:5,cap:'',draw(t){
+   ctx.globalAlpha=seg(t,0,0.3);ctx.fillStyle=C.fg;ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.font='700 56px '+FONT;ctx.fillText('谢谢观看',W/2,410);
+   ctx.font='400 28px '+FONT;ctx.fillStyle=C.muted;ctx.fillText('SUTD Hackathon · B2 末端方案',W/2,480);ctx.globalAlpha=1;}}
+];
+
+// ---------- 播放控制 ----------
+let cur=0,el=0,playing=true,all=false,speed=1,last=performance.now();
+const sc=document.getElementById('scenes');
+scenes.forEach((s,i)=>{const b=document.createElement('button');b.textContent=(i+1)+' '+s.name;b.id='sc'+i;b.onclick=()=>{all=false;go(i);};sc.appendChild(b);});
+function mark(){scenes.forEach((s,i)=>document.getElementById('sc'+i).classList.toggle('on',i===cur));document.getElementById('bAll').classList.toggle('on',all);document.getElementById('bPause').textContent=playing?'暂停':'继续';}
+function go(i){cur=i;el=0;playing=true;mark();}
+document.getElementById('bAll').onclick=()=>{all=true;go(0);};
+document.getElementById('bPause').onclick=()=>{playing=!playing;mark();};
+document.getElementById('bReplay').onclick=()=>go(cur);
+document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{speed=+b.dataset.sp;document.querySelectorAll('[data-sp]').forEach(x=>x.classList.toggle('on',x===b));});
+document.getElementById('bRec').onclick=()=>document.body.classList.add('rec');
+window.addEventListener('keydown',e=>{if(e.key==='h'||e.key==='H')document.body.classList.toggle('rec');if(e.code==='Space'&&e.target===document.body){e.preventDefault();playing=!playing;mark();}});
+function caption(txt){if(!txt)return;ctx.font='500 34px '+FONT;const w=Math.min(W-120,ctx.measureText(txt).width+60);ctx.fillStyle='rgba(0,0,0,0.62)';ctx.fillRect((W-w)/2,H-108,w,64);ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,W/2,H-76);}
+function frame(now){
+  const dt=Math.min(0.1,(now-last)/1000);last=now;
+  const s=scenes[cur];
+  if(playing){el+=dt*speed;if(el>=s.dur){if(all&&cur<scenes.length-1){cur++;el=0;mark();}else{el=s.dur;playing=false;mark();}}}
+  readColors();
+  const k=cv.width/W;ctx.setTransform(k,0,0,k,0,0);
+  ctx.fillStyle=C.stage;ctx.fillRect(0,0,W,H);
+  ctx.save();scenes[cur].draw(Math.min(1,el/scenes[cur].dur));ctx.restore();
+  caption(scenes[cur].cap);
+  ctx.font='400 18px '+FONT;ctx.fillStyle=C.muted;ctx.textAlign='right';ctx.textBaseline='top';ctx.fillText((cur+1)+' / '+scenes.length+'  '+scenes[cur].name,W-30,24);
+  requestAnimationFrame(frame);
+}
+resize();mark();requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

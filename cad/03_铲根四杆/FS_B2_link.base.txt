@@ -1,0 +1,7 @@
+=== B2 link | parts 4 | connectors 2 ===
+PART B2_link_inner_R | min (185, 808, 118) max (195, 903, 213)
+PART B2_link_outer_R | min (305, 808, 118) max (315, 903, 213)
+PART B2_link_brace_R | min (195, 845, 155) max (305, 865, 175)
+PART B2_link_shaft_R | min (164, 814, 124) max (350, 826, 136)
+MC MC_J04a_link_R | at (250, 820, 130) z (1, 0, 0)
+MC MC_J04c_link_R | at (250, 890, 200) z (1, 0, 0)

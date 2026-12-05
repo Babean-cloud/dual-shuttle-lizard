@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.fs.bak
+report*.txt
+00_ref/
+*.STEP.bak
+.DS_Store
+Thumbs.db

@@ -1,0 +1,6 @@
+=== B2 linklo | parts 3 | connectors 2 ===
+PART B2_linklo_inner_R | min (185, 808, 73) max (195, 903, 168)
+PART B2_linklo_outer_R | min (305, 808, 73) max (315, 903, 168)
+PART B2_linklo_brace_R | min (195, 845, 110) max (305, 865, 130)
+MC MC_J04b_linklo_R | at (250, 820, 85) z (1, 0, 0)
+MC MC_J04d_linklo_R | at (250, 890, 155) z (1, 0, 0)

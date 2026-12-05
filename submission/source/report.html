@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Dual-Shuttle Lizard – Design Report</title>
+<style>
+@page{size:A4;margin:15mm 15mm 16mm 15mm;
+  @bottom-right{content:counter(page);font:9pt Calibri,"Segoe UI",sans-serif;color:#667}
+  @bottom-left{content:"Dual-Shuttle Lizard";font:8.5pt Calibri,"Segoe UI",sans-serif;color:#889}}
+@page cover{@bottom-right{content:none}@bottom-left{content:none}}
+:root{--ink:#1d2731;--mut:#5a6772;--line:#c9d3da;--navy:#2b4a6f;--teal:#1f8a7a;--soft:#eef3f6;--warn:#b5481f}
+*{box-sizing:border-box}
+body{font-family:Calibri,"Segoe UI",Arial,sans-serif;font-size:10.4pt;line-height:1.38;color:var(--ink);margin:0}
+h1,h2,h3{font-family:"Segoe UI",Calibri,sans-serif;color:var(--navy);margin:0}
+h1.sec{font-size:15pt;font-weight:600;border-bottom:2px solid var(--navy);padding-bottom:3px;margin:14px 0 7px}
+h2{font-size:11.5pt;font-weight:600;margin:10px 0 4px}
+h3{font-size:10.4pt;font-weight:600;margin:7px 0 2px;color:var(--ink)}
+p{margin:0 0 5px;text-align:justify}
+ul{margin:0 0 6px;padding-left:16px}li{margin:1px 0}
+.cover{page:cover;height:262mm;display:flex;flex-direction:column;break-after:page}
+.cover .t1{font-family:"Segoe UI",sans-serif;font-size:30pt;font-weight:700;color:var(--navy);margin-top:6mm}
+.cover .t2{font-size:15pt;color:var(--mut);margin-top:2mm}
+.cover .tag{font-size:11pt;color:var(--teal);margin-top:3mm;font-weight:600}
+.cover img{width:100%;margin:8mm 0 6mm;border-radius:4px}
+.cover table{border-collapse:collapse;font-size:11pt;width:100%}
+.cover td{padding:3px 0;vertical-align:top}.cover td:first-child{width:38mm;color:var(--mut)}
+.cover .foot{margin-top:auto;font-size:9pt;color:var(--mut);border-top:1px solid var(--line);padding-top:3mm}
+.fig{margin:6px 0 8px;break-inside:avoid;text-align:center}
+.fig img{max-width:100%}
+.cap{font-size:8.8pt;color:var(--mut);margin-top:2px;text-align:center}
+.cap b{color:var(--ink)}
+.row{display:flex;gap:10px;align-items:flex-start;break-inside:avoid}
+.row>*{flex:1;min-width:0}
+table.t{border-collapse:collapse;width:100%;font-size:9pt;margin:4px 0 8px;break-inside:avoid}
+table.t th{background:var(--navy);color:#fff;font-weight:600;text-align:left;padding:3px 5px}
+table.t td{border-bottom:1px solid var(--line);padding:2.5px 5px;vertical-align:top}
+table.t tr:nth-child(even) td{background:#f6f9fb}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ok{color:var(--teal);font-weight:700}
+.box{background:var(--soft);border-left:3px solid var(--teal);padding:5px 8px;margin:5px 0 8px;break-inside:avoid}
+.box p:last-child{margin:0}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 8px}
+.kpi{border:1px solid var(--line);border-radius:4px;padding:5px 7px}
+.kpi b{display:block;font-size:14pt;color:var(--navy);font-family:"Segoe UI",sans-serif}
+.kpi span{font-size:8.5pt;color:var(--mut)}
+.annex{break-before:page}
+.small{font-size:9pt;color:var(--mut)}
+.pb{break-before:page}
+h1.sec{break-after:avoid}h2,h3{break-after:avoid}
+</style></head><body>
+
+<section class="cover">
+  <div class="t1">Dual-Shuttle Lizard</div>
+  <div class="t2">An in-hold robotic loader / unloader for narrow-body aircraft baggage</div>
+  <div class="tag">Conceptual Design Report · SUTD ROAR Lab Hackathon 2026</div>
+  <img src="img/image1.png" alt="Rendered CAD model of the Dual-Shuttle Lizard">
+  <table>
+    <tr><td>Institution</td><td>Singapore University of Technology and Design (SUTD)</td></tr>
+    <tr><td>Programme</td><td>MTD, Engineering Product Development (EPD), Robotics and Automation</td></tr>
+    <tr><td>Date</td><td>19 October 2026</td></tr>
+  </table>
+  <div class="foot">Submission package: 1_Design (STEP), 2_Animation (MP4), 3_Report (this document), 4_Presentation (PDF). All numbers in this report come from our parametric design model and its automated verification script (102 checks, 0 failures); the 3D model is built from the same parameter table.</div>
+</section>
+
+<h1 class="sec">1 Concept Overview</h1>
+<h2>1.1 Problem</h2>
+<p>Narrow-body lower holds such as the A321neo are less than 1.2 m high, have an inverted-trapezoid cross-section and allow at most 600 kg/m² on the floor. Bags arrive in random order and shape: 20–32 kg rigid cases, soft holdalls and long bags. Today they are stacked by agents kneeling inside the hold. The target is at least 12 bags per minute for both loading and unloading, with no damage to bags or aircraft.</p>
+<h2>1.2 Our concept</h2>
+<p>The Dual-Shuttle Lizard is a 195 kg tracked machine that works inside the hold at the face of the baggage wall. Bags reach it on the airport's flexible powered conveyor (FPC) through a short detachable bridge. Inside the machine they run up a fixed deck, cross a lifting beam and land on one of two <b>belt shovels</b>. Each shovel hangs from its own <b>shuttle cart</b> on the beam, so one shovel can receive at the centreline while the other is placing a bag. Two motions do the work that would otherwise need a robot arm:</p>
+<ul>
+  <li><b>Caterpillar-style stowage (loading).</b> The chassis backs away while the shovel belt runs forward at the same speed. The bag keeps zero speed relative to the floor and is set down without being pushed or dropped.</li>
+  <li><b>Suck–drag–receive (unloading).</b> A small vacuum pad on a swing arm grips the front face of a bag, and a puller carriage drags it straight back onto the shovel. The shovel never has to wedge under a bag inside the wall, so soft and irregular bags can be handled.</li>
+</ul>
+<div class="kpis">
+  <div class="kpi"><b>13.9 / min</b><span>loading rate (12 required)</span></div>
+  <div class="kpi"><b>12.7 / min</b><span>unloading irregular piles by suction</span></div>
+  <div class="kpi"><b>592 kg/m²</b><span>worst floor pressure (≤ 600)</span></div>
+  <div class="kpi"><b>195 kg · 1.10 m</b><span>machine mass, no ballast · overall height</span></div>
+</div>
+<h2>1.3 Requirements and how we meet them</h2>
+<table class="t">
+  <tr><th>Requirement</th><th>Our result</th><th>Where</th></tr>
+  <tr><td>Working envelope &lt; 1.2 m high</td><td>Column top 1.10 m; third-layer bag top 1.035 m, below hold height minus clearance (1.113 m)</td><td>Annex A1</td></tr>
+  <tr><td>Throughput ≥ 12 bags/min</td><td>Loading 13.9 (×1.15); unloading 13.9 by insertion, 12.7 by suck–drag–receive (×1.06)</td><td>§4, Fig. 7</td></tr>
+  <tr><td>Floor load ≤ 600 kg/m²</td><td>Peak 592 kg/m² in the worst of 9 load cases; one unsafe case is blocked by an interlock</td><td>Annex A3</td></tr>
+  <tr><td>Bags 20–32 kg, irregular and fragile</td><td>All load checks use a 32 kg bag with a dynamic factor; zero-relative-speed placing; vacuum pad and belts only touch bag faces</td><td>§3, Annex A6</td></tr>
+  <tr><td>Fits through the cargo door</td><td>Stowed width 1.68 m (door 1.82 m), stowed height 1.00 m; 90° in-place turn checked part by part</td><td>Annex A4</td></tr>
+</table>
+
+<h1 class="sec">2 System Architecture</h1>
+<p>The machine follows one layout rule: <b>heavy and slow parts low and at the rear, light and fast parts high and at the front.</b> Batteries, lift motors and track drives sit behind the columns and balance the shovels that reach forward, so no lead ballast is needed.</p>
+<div class="row">
+  <div class="fig"><img src="img/image3.png" style="height:56mm;object-fit:contain"><div class="cap"><b>Fig. 1</b> Machine with bridge, scale figure and a suitcase on the deck.</div></div>
+  <div class="fig"><img src="img/image4.png" style="height:56mm;object-fit:contain"><div class="cap"><b>Fig. 2</b> Front view: beam with both shovels and the three tracks.</div></div>
+</div>
+<table class="t">
+  <tr><th style="width:23%">Module</th><th>Main parts</th><th style="width:26%">Motions (actuated)</th></tr>
+  <tr><td><b>Upstream feed</b></td><td>Flexible powered conveyor (FPC) from the door; 1.2 m detachable bridge, rear end pinned to the FPC, nose rolling in the deck side rails</td><td>Bridge belt (1); nose slides passively</td></tr>
+  <tr><td><b>Chassis</b></td><td>Three low 0.45 m rubber tracks with hub-motor sprockets; tied frames; fixed single-lane deck; battery and lift drives at the rear</td><td>Tracks (2 control axes), deck belt (1)</td></tr>
+  <tr><td><b>Gantry</b></td><td>Two aluminium columns with HGR20 rails; carriages lifted by chains from rear brake motors; 6082-T6 box beam 100 × 85 mm with 310 mm folding ends</td><td>Lift (1, two synchronised motors), fold ends (2, auxiliary)</td></tr>
+  <tr><td><b>End effector × 2</b></td><td>Shuttle cart on cam followers + rack drive; parallel four-bar; 0.62 m three-belt shovel; puller carriage, swing arm with index lock, passive ball-joint vacuum pad</td><td>Cart (2), four-bar (2), shovel belt (2), puller (2), arm (2), blower on/off</td></tr>
+</table>
+<p class="small">In total: 17 actuated axes (2 of them auxiliary), 21 rigid bodies, 16 numbered joints. Every joint has a defined structure, material and load path, and is checked in Annex A6.</p>
+
+<h1 class="sec">3 Mechanisms and Key Design Details</h1>
+<h2>3.1 Parallel four-bar at the shovel root</h2>
+<div class="row">
+  <div style="flex:1.15">
+    <p><b>Problem.</b> To place bottom-layer bags the shovel must reach the floor. Lowering the whole beam to the floor would force the tracks to stop behind the beam, leaving a long front overhang. Floor pressure then rose to 1500–1900 kg/m² (Annex A2).</p>
+    <p><b>Solution.</b> Each shovel hangs from its cart on two parallel 120 mm links. Swinging them from +45° to −45° lowers the shovel 170 mm while it stays level, and the tip does not move forward or back. The beam therefore never goes below 0.14 m, and the tracks extend under it.</p>
+    <p><b>Load path.</b> The tipping moment of a loaded shovel becomes tension in the upper link and compression in the lower link, so the links carry only axial force (Ø12 pins, ×4.8; buckling ×14). In the lower position gravity holds the links on a hard stop and the motor carries no load. The upper position is held by a self-locking worm gearmotor.</p>
+  </div>
+  <div class="fig" style="flex:1"><img src="img/s1_fourbar.png"><div class="cap"><b>Fig. 3</b> Four-bar in the upper (solid) and lower (dashed) positions.</div></div>
+</div>
+<h2>3.2 Belt shovel and caterpillar-style stowage</h2>
+<p>The shovel is a 0.62 m wedge frame carrying three PU belts, driven by a Ø50 drum motor in the root block and wrapped around a Ø12 nose roller. The lip is only 15 mm thick (two belt layers plus the roller). A UHMW slide plate underneath lets the shovel rest on the layer below while the chassis moves. The <b>same motion places soft and rigid bags</b>: the chassis carries the bag forward until it touches the previous wall, then backs away while the belt runs forward at equal speed. When unloading by insertion the belt reverses, and the upward-moving belt at the nose climbs the bag's front edge on board without rubbing it. The shovel root is a hinge plus a hardened thrust face, so bag weight closes the joint and the fold lock carries no working load. For door transit the shovel is folded up by hand.</p>
+<h2>3.3 Suck–drag–receive puller</h2>
+<div class="fig"><img src="img/s2_suck_drag.png"><div class="cap"><b>Fig. 4</b> Unloading one bag: the shovel waits at the wall face, the pad drags the bag on board.</div></div>
+<div class="row">
+  <div style="flex:1.5">
+    <ul>
+      <li><b>Puller carriage.</b> Rides on a 15 mm rail along the outer shovel beam, with two V-groove raceways and caged balls. It is pulled by a GT2 belt running inside the beam and has 450 mm of travel. A slip clutch on the drive pulley stops it from tearing a jammed bag out of the pile.</li>
+      <li><b>Swing arm.</b> Pivots on a 70 mm-deep shaft in two bearings. A worm gearmotor positions it, and a normally-closed solenoid pin locks it in four positions on a D-shaped index plate: parked, inward, oblique, forward. The pin carries the pulling torque. When power is lost the pin stays engaged.</li>
+      <li><b>Vacuum pad.</b> 220 × 150 mm with an EPDM foam seal, friction ring and compression stops, on a passive ±50° ball joint so it aligns itself with the bag face. At 15 kPa and 60 % effective area it pulls 297 N, 1.6 times the force needed to drag the heaviest free bag.</li>
+      <li><b>Pull, never shear.</b> The pad only pulls along its own normal. Bag weight goes onto the shovel nose within the first few centimetres ("support first, then pull").</li>
+    </ul>
+  </div>
+  <div class="fig" style="flex:1"><img src="img/image10.png" style="max-height:52mm"><div class="cap"><b>Fig. 5</b> Pad, ball joint and arm (CAD).</div></div>
+</div>
+<h2>3.4 Gantry, beam and folding ends</h2>
+<p>The beam is an aluminium box with two grooves cut into its front face. Each cart runs on eight rollers that all stay inside the beam height, so nothing intrudes into the bag path or hits the tracks. Vertical-axis cam followers form the moment couple (×2.1) and horizontal rollers carry the weight. A hardened steel strip on the upper groove acts both as the hook for the pull rollers and as the rack for the cart pinion. At the beam ends, 310 mm folding sections extend the reach from 0.75 m to 1.06 m once the beam is above 0.30 m. A hinge at the top edge and a bearing face with a locating cone at the bottom mean that load presses the joint closed. The lift uses chains in tension only, driven from brake motors at the rear, with the two sides kept in electronic sync within ±2 mm.</p>
+<h2>3.5 Chassis and detachable bridge</h2>
+<div class="row">
+  <div style="flex:1.1">
+    <p>Three 0.45 m tracks spread the load and allow a 90° in-place turn at the door. The drive sprockets are hub motors with brakes, and the three frames are bolted together. While the machine shuttles 0.8 m for each bag pair, the FPC stays still. Only the bridge nose rolls along the deck rails (1.025 m travel), so the machine no longer drags the 293 kg conveyor back and forth. The required tractive force drops from 880 N to 616 N. The bridge pivots on its FPC pin by 0.3–2.1° and never lifts the conveyor. The handover step at the nose is 18 mm, under the 20 mm limit.</p>
+  </div>
+  <div class="fig" style="flex:1"><img src="img/s4_bridge.png"><div class="cap"><b>Fig. 6</b> Bridge kinematics over the full nose travel.</div></div>
+</div>
+
+<h1 class="sec">4 Loading and Unloading Operations</h1>
+<h2>4.1 Deployment</h2>
+<p>The machine enters stowed: shovels folded up, folding ends raised, beam at 0.38 m. It turns 90° at the door, where the smallest margin is 7 mm, at the tracks. Ground staff then pin the 14 kg bridge between the FPC and the deck. This is the only manual step, done while the machine is locked. After that the robot fills the hold <b>slice by slice</b>: one 0.8 m deep slice holds 11 bags in three layers (3 / 4 / 4).</p>
+<h2>4.2 Loading</h2>
+<ol style="margin:0 0 6px;padding-left:16px">
+  <li><b>Receive.</b> The beam is at its receive height of 0.14 m with the shovel up, so the belt is flush with the beam top. The bag rolls off the deck over the beam onto the shovel at the centreline. Shovels alternate: the loaded one moves to the waiting position and lowers onto the floor so its bag weight goes to the floor, and the other one comes in.</li>
+  <li><b>Position.</b> With a pair loaded, both carts move to their target slots in the same layer, mirrored left and right (the pair rule keeps floor pressure ≤ 600). The beam lifts, or for layer 1 the four-bars lower.</li>
+  <li><b>Place.</b> The chassis moves forward until the bags meet the wall, then backs away while the belts run forward. Both bags stay where they are.</li>
+</ol>
+<div class="fig"><img src="img/f4_cycle.png" style="width:88%"><div class="cap"><b>Fig. 7</b> Where the 4.33 s per bag goes (loading). The chassis shuttle is the largest share; receiving is paced by the single deck lane.</div></div>
+<h2>4.3 Unloading</h2>
+<p>Unloading works top-down, so the target bag never has load on top of it. The default is <b>suck–drag–receive</b> (Fig. 4): both shovels pick in turn, return together to receive height and hand over at the centreline, where the deck and bridge run backwards to the FPC (12.7 bags/min). For regular rigid cases the faster <b>insertion</b> mode is used: the chassis creeps forward while the belt reverses (13.9 bags/min). <b>Hand-stacked holds are not tidy</b> (Fig. A1, right). Bags lean against the slanted side wall, lie in the curved floor corner or stand pressed against the wall, and the shovel cannot get under them. We handle them with the existing axes only (arm index positions, cart and tracks), in up to four steps: <b>①</b> the arm turns forward and the pad grips the bag's front face; the puller draws it straight back a few centimetres to free it from the bag behind (foam and arm both in tension, 297 N against 1.5 × 188 N needed); <b>②</b> the cart moves slowly inward and the friction ring at the pad edge tips a leaning bag over its bottom edge onto the floor, while the ball joint lets the pad follow the rotation; <b>③</b> the pad nudges the bag about 0.1 m toward the centre so it sits square in front of the shovel (188 N × 1.2 against 238 N available); <b>④</b> the shovel lowers to the floor and the bag is picked by the normal suck–drag–receive route. A bag standing upright against the wall skips step ② (Fig. 8). Step ② was checked for every side-wall angle from 25° to 60° (Annex A5).</p>
+<div class="fig"><img src="img/s3_wall_bag.png"><div class="cap"><b>Fig. 8</b> Bag standing against the side wall: grip the front, drag it away from the wall while the shovel moves inward, re-centre, pick. A leaning bag is first tipped upright (step ②).</div></div>
+
+<h1 class="sec">5 Autonomy and Intelligent Operation</h1>
+<div class="row">
+  <div>
+    <h3>Perception</h3>
+    <ul>
+      <li>Two RGB-D cameras on the beam scan the wall face before each slice. Bags are segmented, their front faces and support planes estimated, and the pad target chosen at a face area large enough for the seal.</li>
+      <li>Proprioception: encoders on every axis, lift-sync error, belt torque, vacuum pressure at the pad, puller end switches, a load pin at the FPC tow ears and track odometry against the wall.</li>
+    </ul>
+    <h3>Planning</h3>
+    <ul>
+      <li><b>Slot planner</b> (loading) assigns each incoming bag to a slot in the current layer and pairs slots left and right, checking every pair against the floor-pressure rule.</li>
+      <li><b>Pick planner</b> (unloading) orders bags top-down and chooses suction or insertion, plus arm position (inward, oblique or forward), from the bag's face and position. Bags leaning on or pressed against the side wall are flagged for the tip-and-centre sequence (§4.3) before a normal pick.</li>
+    </ul>
+  </div>
+  <div>
+    <h3>Execution and supervision</h3>
+    <ul>
+      <li>A state machine per shovel (receive → position → place/pick → return) with a shared lock on the single centreline lane.</li>
+      <li><b>Interlocks</b> are hard rules in the controller: a new bag is not received until the waiting shovel is on the floor; folding ends move only above 0.30 m; the arm parks only with the shovel up.</li>
+      <li><b>Graceful fallback:</b> if the pad does not reach working vacuum within its time window the system retries once, then switches to insertion; if that fails it pauses and asks the operator.</li>
+      <li>All decisions and sensor traces are logged per slice, so stacking quality and cycle time can be reviewed after each flight.</li>
+    </ul>
+  </div>
+</div>
+
+<h1 class="sec">6 Safety and Human Interaction</h1>
+<table class="t">
+  <tr><th style="width:22%">Hazard</th><th>Design measure</th></tr>
+  <tr><td>Floor overload</td><td>Worst case 592 kg/m²; nine cases checked; the only case above 600 (waiting shovel not lowered, 690) cannot occur because of the interlock and would not tip the machine</td></tr>
+  <tr><td>Contact with hold walls / ceiling</td><td>Every reach limit computed against a conservative hold section; outermost slot per layer limited so the puller never touches the wall; stowed height 1.00 m</td></tr>
+  <tr><td>Bag damage</td><td>Zero-relative-speed placing; pads pull only on faces; foam compression stops; puller slip clutch limits pulling force</td></tr>
+  <tr><td>Power loss</td><td>Lift motors with spring-applied brakes plus worm stages; self-locking four-bar and arm drives; arm pin normally closed; check valve lets the vacuum decay slowly so a bag settles instead of dropping</td></tr>
+  <tr><td>People</td><td>Nobody inside the hold during operation; remote panel at the door; E-stops on the machine and at the panel; manual steps (bridge, shovel fold) only with the machine locked out</td></tr>
+</table>
+<div class="row">
+  <div class="fig" style="flex:0 0 32%"><img src="img/image11.png" style="max-height:34mm"><div class="cap"><b>Fig. 9</b> E-stop (one on each side of the chassis, one on the panel).</div></div>
+  <div style="flex:1"><p><b>Ground staff</b> keep the roles they are good at: checking odd items, helping with the rare bag the system declines, and the two quick manual set-up steps. The operator panel shows the slice plan, the bag being handled, live floor-pressure estimate and any fallback the robot has taken, so the operator always knows why it paused.</p></div>
+</div>
+
+<h1 class="sec">7 Advantages and Limitations</h1>
+<div class="row">
+  <div>
+    <h3>Advantages</h3>
+    <ul>
+      <li>Handles soft and rigid bags with the same two motions; the shovel never has to force its way into the wall.</li>
+      <li>Only 195 kg without ballast, 3 % under the target; worst floor pressure 592 kg/m².</li>
+      <li>Two shuttles share one lift axis and one deck lane: fewer actuators than two separate robots, and 13.9 bags/min.</li>
+      <li>Each joint was designed for a clear load path (tension members, closed frames, self-closing joints) and checked joint by joint.</li>
+    </ul>
+  </div>
+  <div>
+    <h3>Limitations and mitigations</h3>
+    <ul>
+      <li><b>Hold coverage.</b> The door turn, conveyor bend and one slice of reversing room leave the first 4.2 m of the forward hold (including the 1.8 m door zone) to be stacked by hand; the robot covers about 49 % of the hold length. The door zone is normally left empty; the rest is finished by hand.</li>
+      <li><b>Friction-dependent step.</b> Tipping a corner bag relies on ring friction (μ = 0.8 assumed; at 0.6 the 25° case loses its margin). The system then calls for assistance.</li>
+      
+      <li><b>Tight bags.</b> A bag pinned by heavy neighbours may exceed the 297 N pull; the puller clutch slips and the planner picks a different bag first.</li>
+      <li><b>Two manual steps</b> (bridge and shovel fold), each taking seconds and done only once per hold.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ===================== ANNEX ===================== -->
+<section class="annex">
+<h1 class="sec">Annex A Engineering Analysis</h1>
+<p>Our design was driven by one parameter table and a verification script that recomputes geometry, cycle time, floor pressure and strength after every change. At submission the script runs 102 pass/fail checks plus 13 informational results, with 0 failures. The 3D model takes its dimensions from the same table, so the model and the numbers cannot drift apart. The figures in this annex are generated directly from that model.</p>
+<h2>A1 Space utilisation</h2>
+<div class="fig"><img src="img/f8_section.png" style="width:100%"><div class="cap"><b>Fig. A1</b> Left: the loading plan, three layers of mixed bags per slice. Right: a hand-stacked wall as the robot finds it when unloading, with tilted and soft bags, voids, a bag leaning on the slanted wall (①) and one lying in the floor corner (②). Reach per layer: 0.75 / 1.06 / 1.06 m against 0.62 / 0.95 / 0.96 m needed.</div></div>
+<h2>A2 How we got here: concept screening and design iterations</h2>
+<p>We first compared three concepts on cycle time and floor pressure. Single-tool concepts (B, C) cannot reach 5 s per bag, and the batch table (A) overloads the floor. The dual-shuttle variant B2 was selected. We then iterated B2 under the 200 kg target. Removing ballast alone pushed the front overhang to 1500–1900 kg/m². The four-bar let the tracks run under the beam and brought the peak back to 590 kg/m².</p>
+<div class="fig"><img src="img/f1_concepts.png" style="width:86%"><div class="cap"><b>Fig. A2</b> Concept screening on estimated cycle time.</div></div>
+<div class="fig"><img src="img/f2_iterations.png" style="width:86%"><div class="cap"><b>Fig. A3</b> Mass and worst floor pressure along the main design iterations.</div></div>
+<h2>A3 Floor pressure</h2>
+<p>Track contact pressure is computed as a linear pressure plane over the three track footprints, with tension-free contact (cells that would pull are removed iteratively). Braking inertia shifts the centre of gravity. Bags are 32 kg in the most unfavourable slot.</p>
+<div class="fig"><img src="img/f3_floor_cases.png" style="width:92%"><div class="cap"><b>Fig. A4</b> Peak and average pressure for all nine load cases.</div></div>
+<div class="row">
+  <div class="fig"><img src="img/f3b_pressure_map.png"><div class="cap"><b>Fig. A5</b> Contact map of the design case: only the front 53 % of the tracks carries load.</div></div>
+  <div class="fig"><img src="img/f9_mass.png"><div class="cap"><b>Fig. A6</b> Mass budget (195 kg).</div></div>
+</div>
+<h2>A4 Door transit</h2>
+<div class="fig"><img src="img/f6_door_turn.png" style="width:86%"><div class="cap"><b>Fig. A7</b> Swept radius of each component during the 90° turn, compared with the radius the hold allows at that component's height.</div></div>
+<h2>A5 Corner bags</h2>
+<p>For a bag tilted against the side wall we scanned every pad position on the bag face that the arm can reach without the shovel or puller touching the wall. We then took the one that needs the least friction to tip the bag inward, repeating this for every wall angle from 25° to 60°. The hardest case (25°) needs 176 N against 198 N available.</p>
+<div class="fig"><img src="img/f7_corner_sweep.png" style="width:82%"><div class="cap"><b>Fig. A8</b> Required versus available friction across wall angles.</div></div>
+<h2>A6 Joint loads</h2>
+<div class="fig"><img src="img/f5_joints.png" style="width:86%"><div class="cap"><b>Fig. A9</b> Safety factor per joint (32 kg bag × dynamic factor). The low margins (track traction, rack drive, vacuum pad) are traction or process limits, not structural ones.</div></div>
+<table class="t">
+  <tr><th>Item</th><th>Result</th><th class="n">Limit / margin</th></tr>
+  <tr><td>Beam, combined bending and torsion (6082-T6)</td><td>18 MPa von Mises</td><td class="n">allow. 100 MPa</td></tr>
+  <tr><td>Shovel tip deflection under a 32 kg bag</td><td>2.0 mm</td><td class="n">—</td></tr>
+  <tr><td>Column root bending (rear brace ignored)</td><td>15 MPa</td><td class="n">buckling ×452</td></tr>
+  <tr><td>Four-bar links: axial force / stress</td><td>7.09 kN / 55 MPa</td><td class="n">pins ×4.8, buckling ×14</td></tr>
+  <tr><td>Swing arm root (30 × 30 × 2 steel)</td><td>36 MPa</td><td class="n">×3.4</td></tr>
+  <tr><td>Index pin (Ø10)</td><td>26 MPa shear</td><td class="n">—</td></tr>
+  <tr><td>Peak electrical power (suction + traverse + lift)</td><td>3.42 kW</td><td class="n">FPC supply 3.75 kW</td></tr>
+</table>
+</section>
+
+<section class="annex">
+<h1 class="sec">Annex B Design Decision Log</h1>
+<p>The design went through sixteen structured review rounds. In each round we listed every open question, tried to break the current design, and fixed it before moving on. The most important decisions:</p>
+<table class="t">
+  <tr><th style="width:4%">#</th><th style="width:31%">Problem found</th><th style="width:35%">Decision</th><th>Effect</th></tr>
+  <tr><td>1</td><td>Single-tool concepts too slow; batch table overloads floor</td><td>Two shuttle carts on one beam, working layer by layer</td><td>Cycle time halved; one lift axis shared</td></tr>
+  <tr><td>2</td><td>Pushing bags off with cleats piles up soft bags; cleats cannot pass a Ø12 nose</td><td>Caterpillar-style placing for all bags</td><td>No sliding of bag against floor or belt</td></tr>
+  <tr><td>3</td><td>Wedging a shovel under bags fails for irregular piles</td><td>Suck–drag–receive with a static pad (no belt under the seal)</td><td>Default unloading mode; shovel stays outside the pile</td></tr>
+  <tr><td>4</td><td>First pad design flipped the bag; foam would see shear</td><td>Pad translates only; "support first, then pull"</td><td>Foam always in tension</td></tr>
+  <tr><td>5</td><td>Telescopic wing rails jam and leave steps</td><td>Folding beam ends hinged at top, bearing face at bottom</td><td>Rails coplanar; joint tightens under load</td></tr>
+  <tr><td>6</td><td>Wrist + gimbal at the pad: two extra actuators</td><td>Passive ±50° ball joint + four-position index lock</td><td>−4 actuators; one pad covers all positions</td></tr>
+  <tr><td>7</td><td>Mass 479 kg with lead; without lead peak 1500–1900 kg/m²</td><td>Parallel four-bar; tracks under the beam; aluminium gantry; drives at the rear</td><td>195 kg, 592 kg/m², no ballast</td></tr>
+  <tr><td>8</td><td>Twin ramps, transfer table and diverter made the rear large</td><td>One fixed deck lane; shovels alternate at the centreline</td><td>Simpler rear; unloading merge problem removed</td></tr>
+  <tr><td>9</td><td>Shuttling dragged the 293 kg conveyor every 0.8 m</td><td>Detachable bridge with a passive sliding nose</td><td>FPC still within a slice; traction need −30 %</td></tr>
+  <tr><td>10</td><td>Rollers outside the beam blocked the bag path and hit tracks</td><td>All cart rollers inside grooves in the beam</td><td>Clear path; force couple ×2.1</td></tr>
+  <tr><td>11</td><td>Bags had to climb 30 mm from shovel to beam when unloading</td><td>Shovel upper position raised so the belt is flush with the beam top</td><td>Flat handover both ways</td></tr>
+  <tr><td>12</td><td>Puller and index plate touched the wall in the outermost slot</td><td>Outermost slot of layer 3 removed (12 → 11 bags per slice)</td><td>No contact; loading still ×1.15</td></tr>
+  <tr><td>13</td><td>Shovel fold actuator found no room at the root</td><td>Manual fold during door transit only</td><td>−2 actuators</td></tr>
+  <tr><td>14</td><td>Bridge nose travel could drive its rear into the deck</td><td>Single nose wheel per side, stop moved; rear pivots on the FPC pin</td><td>1.025 m travel, rear never lifts</td></tr>
+</table>
+</section>
+
+<section class="annex">
+<h1 class="sec">Annex C Upstream Conveyor and Earlier Studies</h1>
+<div class="row">
+  <div>
+    <p>Before the in-hold machine, we designed and checked the upstream <b>flexible powered conveyor (FPC)</b>. It is a chain of short powered roller segments that follows the machine through the door and around a 90° bend. Its numbers set the interface used in this design: conveyor width 0.62 m, roller surface at 204 mm, 1.0 m/s.</p>
+    <table class="t">
+      <tr><th>FPC check</th><th>Result</th></tr>
+      <tr><td>Minimum bend radius (0.15 m pitch, ±10° per joint)</td><td>0.86 m ≤ 0.90 m design</td></tr>
+      <tr><td>Floor load, projected / support wheels (dynamic)</td><td>115 / 470 kg/m² <span class="ok">✓</span></td></tr>
+      <tr><td>Centripetal acceleration in the bend</td><td>0.11 g</td></tr>
+      <tr><td>Chain length needed, forward hold</td><td>≈ 7.2 m (293 kg)</td></tr>
+      <tr><td>Conveying capacity</td><td>≈ 55 bags/min, never the bottleneck</td></tr>
+    </table>
+  </div>
+  <div class="fig"><img src="img/image7.png" style="max-height:62mm"><div class="cap"><b>Fig. C1</b> One FPC segment (roller, hinge link, support wheels).</div></div>
+</div>
+<h2>Baggage-wall statistics</h2>
+<p>An earlier study packed 12 645 simulated bags into slices to size the wall: on average 11.5 bags per 0.82 m slice and about 14 bags per metre of hold. The support surface under upper-layer bags is tilted more than 1° for about 8 % of bags. A rigid shovel lip cannot enter under those bags, which is one reason the final design unloads by suction rather than by wedging. A discrete-event Monte-Carlo model (200 runs per configuration) of the earlier tray-based concept reached 14.6 / 12.9 bags/min (loading / unloading, median). That result showed the single centreline receive point to be the pacing step, which the dual-shuttle layout now addresses.</p>
+<div class="row">
+  <div class="fig"><img src="img/image2.png" style="max-height:48mm"><div class="cap"><b>Fig. C2</b> FPC bend.</div></div>
+  <div class="fig"><img src="img/image8.png" style="max-height:48mm"><div class="cap"><b>Fig. C3</b> Machine stowed for door transit.</div></div>
+</div>
+</section>
+
+<section class="annex">
+<h1 class="sec">Annex D Additional Views</h1>
+<div class="row">
+  <div class="fig"><img src="img/image6.png" style="max-height:70mm"><div class="cap"><b>Fig. D1</b> Top view.</div></div>
+  <div class="fig"><img src="img/image5.png" style="max-height:70mm"><div class="cap"><b>Fig. D2</b> Shovels and carts from above.</div></div>
+</div>
+<div class="row">
+  <div class="fig"><img src="img/image9.png" style="max-height:70mm"><div class="cap"><b>Fig. D3</b> Top view, shovels in the waiting positions.</div></div>
+  <div class="fig"><img src="img/image1.png" style="max-height:70mm"><div class="cap"><b>Fig. D4</b> Perspective view.</div></div>
+</div>
+<p class="small">CAD: 12 parametric FeatureScript part studios (about 6 800 lines), 21 rigid bodies in the assembly, connected through named mate connectors whose positions are generated from the shared parameter table.</p>
+</section>
+</body></html>

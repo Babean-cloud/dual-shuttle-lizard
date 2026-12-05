@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Dual-Shuttle Lizard – Presentation</title>
+<style>
+@page{size:338.67mm 190.5mm;margin:0}
+:root{--navy:#2b4a6f;--teal:#1f8a7a;--ink:#1d2731;--mut:#5a6772;--soft:#eef3f6;--line:#c9d3da}
+*{box-sizing:border-box}
+body{margin:0;font-family:Calibri,"Segoe UI",sans-serif;color:var(--ink)}
+.s{width:338.67mm;height:190.5mm;padding:12mm 15mm 10mm;position:relative;break-after:page;overflow:hidden;display:flex;flex-direction:column}
+.s h1{font-family:"Segoe UI",sans-serif;font-size:24pt;color:var(--navy);margin:0 0 2mm;font-weight:600}
+.s .lead{font-size:16pt;color:var(--mut);margin:0 0 4mm}
+.s .ft{position:absolute;bottom:5mm;left:15mm;right:15mm;font-size:9pt;color:#8a96a0;display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:2mm}
+.body{flex:1;display:flex;gap:9mm;min-height:0;align-items:center;padding-bottom:8mm}
+.body>*{flex:1;min-width:0}
+ul{margin:0;padding-left:6mm;font-size:17pt;line-height:1.45}li{margin:0 0 2mm}
+img{max-width:100%;max-height:118mm;object-fit:contain;display:block;margin:0 auto}
+.cap{font-size:14pt;color:var(--mut);text-align:center;margin-top:1.5mm}
+.kp{display:grid;grid-template-columns:1fr 1fr;gap:5mm;align-content:center}
+.k{background:var(--soft);border-radius:3mm;padding:4mm 5mm}
+.k b{display:block;font-family:"Segoe UI",sans-serif;font-size:30pt;color:var(--navy)}
+.k span{font-size:14pt;color:var(--mut)}
+.title{background:var(--navy);color:#fff}
+.title h1{color:#fff;font-size:40pt;margin-top:22mm}
+.title .lead{color:#cfe0ee;font-size:18pt}
+.title .ft{color:#cfe0ee;border-color:#55708f}
+.hl{color:var(--teal);font-weight:700}
+table{border-collapse:collapse;font-size:14pt;width:100%}
+th{background:var(--navy);color:#fff;text-align:left;padding:2mm 3mm;font-weight:600}
+td{border-bottom:1px solid var(--line);padding:1.8mm 3mm;vertical-align:top}
+</style></head><body>
+
+<section class="s title">
+  <h1>Dual-Shuttle Lizard</h1>
+  <p class="lead">An in-hold robotic loader / unloader for narrow-body aircraft baggage</p>
+  <div class="body" style="align-items:flex-end">
+    <div style="font-size:14pt;line-height:1.6">SUTD ROAR Lab Hackathon 2026</div>
+    <div><img src="img/image1.png" style="max-height:105mm;border-radius:2mm"></div>
+  </div>
+  <div class="ft"><span>19 October 2026</span><span>1</span></div>
+</section>
+
+<section class="s"><h1>The job inside a narrow-body hold</h1><p class="lead">Under 1.2 m of headroom, an inverted-trapezoid floor, 600 kg/m² floor limit, and bags of every shape from 20 to 32 kg.</p>
+  <div class="body"><div><ul>
+    <li>Today agents kneel inside the hold and stack bags by hand.</li>
+    <li>Target: <span class="hl">≥ 12 bags/min</span> loading and unloading.</li>
+    <li>Soft bags deform, wedge into the wall and cannot be scooped reliably.</li>
+    <li>Everything must pass through a 1.82 m door and turn 90° inside.</li></ul></div>
+    <div class="kp">
+      <div class="k"><b>13.9 / min</b><span>loading</span></div><div class="k"><b>12.7 / min</b><span>unloading irregular piles</span></div>
+      <div class="k"><b>592 kg/m²</b><span>worst floor pressure</span></div><div class="k"><b>195 kg</b><span>machine mass, no ballast</span></div>
+    </div></div>
+  <div class="ft"><span>Dual-Shuttle Lizard</span><span>2</span></div></section>
+
+<section class="s"><h1>System architecture</h1><p class="lead">Heavy and slow parts low at the rear; light and fast parts high at the front.</p>
+  <div class="body"><div><img src="img/image3.png"><div class="cap">Bridge → deck → beam → two shuttle shovels</div></div>
+  <div><table>
+    <tr><th>Module</th><th>Function</th></tr>
+    <tr><td>FPC + detachable bridge</td><td>Feeds bags in; FPC stays still within a slice</td></tr>
+    <tr><td>3-track chassis + fixed deck</td><td>Low floor pressure, 90° turn at the door, single receive lane</td></tr>
+    <tr><td>Gantry + folding beam</td><td>Lift for 3 layers; ends unfold to reach the hold walls</td></tr>
+    <tr><td>2 × cart + four-bar + belt shovel</td><td>Place and pick bags in pairs</td></tr>
+    <tr><td>2 × puller + arm + vacuum pad</td><td>Drag bags out of irregular piles</td></tr>
+  </table><p style="font-size:12pt;color:#5a6772;margin-top:3mm">17 actuated axes · 21 rigid bodies · 16 numbered joints, each with defined load path</p></div></div>
+  <div class="ft"><span>Dual-Shuttle Lizard</span><span>3</span></div></section>
+
+<section class="s"><h1>Innovation 1 · Parallel four-bar at the shovel root</h1><p class="lead">The shovel reaches the floor; the heavy beam never has to.</p>
+  <div class="body"><div style="flex:1.3"><img src="img/s1_fourbar.png"></div><div><ul>
+    <li>Two parallel 120 mm links, +45° → −45°: shovel drops <span class="hl">170 mm</span> and stays level.</li>
+    <li>Links carry only axial force: upper in tension, lower in compression.</li>
+    <li>Gravity rests the lower position on a hard stop; a self-locking worm drive holds the upper.</li>
+    <li>Result: tracks run under the beam, front overhang gone, <span class="hl">no lead ballast</span>.</li></ul></div></div>
+  <div class="ft"><span>Dual-Shuttle Lizard</span><span>4</span></div></section>
+
+<section class="s"><h1>Innovation 2 · Caterpillar-style stowage</h1><p class="lead">The chassis backs off while the belt runs forward at the same speed, so the bag keeps zero speed relative to the floor.</p>
+  <div class="body"><div><ul>
+    <li>Same motion for soft and rigid bags: no pushing, no dropping, no rubbing.</li>
+    <li>Reverse it for unloading by insertion: the belt climbs the bag's front edge onto the 15 mm lip.</li>
+    <li>Two shovels alternate at the centreline: one receives while the other places.</li>
+    <li>Pairs are placed mirror-symmetric so the floor stays under 600 kg/m².</li></ul></div>
+    <div><img src="img/f4_cycle.png"><div class="cap">4.33 s per bag → 13.9 bags/min (×1.15 on the target)</div></div></div>
+  <div class="ft"><span>Dual-Shuttle Lizard</span><span>5</span></div></section>
+
+<section class="s"><h1>Innovation 3 · Suck–drag–receive</h1><p class="lead">For irregular piles the shovel stays outside the wall; a small vacuum pad drags the bag on board.</p>
+  <div class="body" style="flex-direction:column;gap:3mm"><div><img src="img/s2_suck_drag.png" style="max-height:78mm"></div>
+  <div style="display:flex;gap:8mm;font-size:14pt"><div>Puller on a 15 mm rail, GT2 belt in the shovel beam, slip clutch</div><div>Swing arm locked in 4 positions by a fail-closed pin</div><div>Passive ±50° ball joint: pad aligns itself, pulls 297 N (×1.6)</div></div></div>
+  <div class="ft"><span>Dual-Shuttle Lizard</span><span>6</span></div></section>
+
+<section class="s"><h1>Bags against the side wall</h1><p class="lead">Grip the front, drag the bag away from the wall while the shovel moves inward; leaning bags are tipped upright first. Then pick up normally.</p>
+  <div class="body" style="flex-direction:column"><div><img src="img/s3_wall_bag.png" style="max-height:80mm"></div>
+  <div style="display:flex;gap:8mm"><div><img src="img/f7_corner_sweep.png" style="max-height:40mm"></div><div style="font-size:14pt;align-self:center">Corner bags lying in the curved floor edge: tipping step checked for every side-wall angle from 25° to 60°. Hardest case 176 N against 198 N available.</div></div></div>
+  <div class="ft"><span>Dual-Shuttle Lizard</span><span>7</span></div></section>
+
+<section class="s"><h1>Detachable bridge to the conveyor</h1><p class="lead">The machine shuttles 0.8 m per bag pair; the 293 kg conveyor no longer has to follow.</p>
+  <div class="body"><div style="flex:1.3"><img src="img/s4_bridge.png"></div><div><ul>
+    <li>Rear pinned to the FPC: rotates 0.3–2.1°, never lifts.</li>
+    <li>Nose wheel rolls in the deck side rails: 1.025 m travel ≥ 0.8 m slice + 0.2 m margin.</li>
+    <li>Handover step 18 mm (limit 20 mm).</li>
+    <li>Tractive force needed: 880 N → 616 N.</li></ul></div></div>
+  <div class="ft"><span>Dual-Shuttle Lizard</span><span>8</span></div></section>
+
+<section class="s"><h1>Verified by numbers, not by guesswork</h1><p class="lead">One parameter table drives both the CAD model and a verification script: 102 checks, 0 failures.</p>
+  <div class="body"><div><img src="img/f3_floor_cases.png"><div class="cap">Nine floor-load cases; the only one above 600 is blocked by an interlock</div></div>
+  <div><img src="img/f5_joints.png"><div class="cap">Joint-by-joint safety factors (32 kg bag × dynamic factor)</div></div></div>
+  <div class="ft"><span>Dual-Shuttle Lizard</span><span>9</span></div></section>
+
+<section class="s"><h1>How we got here</h1><p class="lead">Concept screening, then 16 structured review rounds against mass, floor and cycle-time limits.</p>
+  <div class="body"><div><img src="img/f1_concepts.png"></div><div><img src="img/f2_iterations.png"></div></div>
+  <div class="ft"><span>Dual-Shuttle Lizard</span><span>10</span></div></section>
+
+<section class="s"><h1>Autonomy and safety</h1><p class="lead">The robot plans each slice, picks the method per bag, and falls back gracefully.</p>
+  <div class="body"><div><ul>
+    <li><b>Perception:</b> RGB-D scan of the wall face per slice; vacuum, torque, encoder and load-pin feedback.</li>
+    <li><b>Planning:</b> slot planner for loading, top-down pick planner choosing suction or insertion and arm position.</li>
+    <li><b>Interlocks:</b> no receive until the waiting shovel is on the floor; folding ends only above 0.30 m.</li>
+    <li><b>Fallback:</b> no vacuum → retry → insertion → ask operator.</li></ul></div>
+  <div><ul>
+    <li>Brakes on lifts, self-locking four-bar and arm drives, fail-closed arm pin.</li>
+    <li>Check valve: vacuum decays slowly, bags settle instead of dropping.</li>
+    <li>Nobody in the hold during operation; E-stops on machine and panel.</li>
+    <li>Two quick manual steps only with the machine locked out.</li></ul></div></div>
+  <div class="ft"><span>Dual-Shuttle Lizard</span><span>11</span></div></section>
+
+<section class="s"><h1>Strengths and honest limits</h1><p class="lead">What the concept does well, and what remains open.</p>
+  <div class="body"><div><h3 style="color:#1f8a7a;font-size:15pt;margin:0 0 2mm">Strengths</h3><ul>
+    <li>One pair of motions handles soft and rigid bags.</li>
+    <li>195 kg, no ballast, 592 kg/m².</li>
+    <li>13.9 bags/min loading, 12.7 unloading irregular piles.</li>
+    <li>Every joint designed for a clear load path and checked.</li></ul></div>
+  <div><h3 style="color:#b5481f;font-size:15pt;margin:0 0 2mm">Limits</h3><ul>
+    <li>Robot covers about half the forward hold length; door end finished by hand.</li>
+    <li>Corner-bag tipping depends on ring friction (μ 0.8 assumed).</li>
+    <li>Tightly pinned bags may exceed the 297 N pull; planner reorders.</li>
+    <li>Bridge fitting and shovel fold are manual.</li></ul></div></div>
+  <div class="ft"><span>Dual-Shuttle Lizard</span><span>12</span></div></section>
+</body></html>

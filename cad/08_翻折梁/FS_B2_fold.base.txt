@@ -1,0 +1,7 @@
+=== B2 fold_R | parts 5 | connectors 1 ===
+PART B2_fold_beam_R | min (739, 670, 140) max (1070, 770, 236)
+PART B2_fold_J09_bearing_pad_R | min (751, 674, 142) max (757, 724, 162)
+PART B2_fold_rod_clevis_R | min (990, 707, 118) max (1010, 713, 140)
+PART B2_fold_rod_clevis_R | min (990, 727, 118) max (1010, 733, 140)
+PART B2_fold_J11_rack_R | min (751, 767, 212) max (1070, 770, 218)
+MC MC_J09_fold_R | at (750, 720, 225) z (0, 1, 0)
