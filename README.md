@@ -1,107 +1,164 @@
-# Dual-Shuttle Lizard
+# Dual-Shuttle Lizard — an in-hold baggage robot for narrow-body aircraft
 
-**An in-hold robotic baggage loader / unloader for narrow-body aircraft (A321neo).**
-Conceptual design for the SUTD ROAR Lab Hackathon 2026.
+**A 195 kg tracked robot that loads and unloads loose baggage inside an A321neo lower hold, at ≥ 12 bags/min, under a 1.2 m ceiling and a 600 kg/m² floor limit.**
 
-![Dual-Shuttle Lizard CAD render](submission/source/img/image1.png)
+Conceptual design for the SUTD ROAR Lab Hackathon 2026. Two belt shovels share one lifting beam: while one receives a bag at the centreline, the other places one at the wall. Every number below comes from a single parameter table that also drives the verification script, the drawings and the Onshape CAD.
 
-| With an operator for scale | Front view | Shovels and suction pads |
-|:---:|:---:|:---:|
-| ![scale](submission/source/img/image3.png) | ![front](submission/source/img/image4.png) | ![pads](submission/source/img/image6.png) |
+> Concept-level design: no hardware was built and nothing here is affiliated with Airbus or the organisers. Third-party reference material (hackathon guidelines, Airbus *Aircraft Characteristics*, LD3 data) is not redistributed; links are in [`facts.md`](facts.md).
 
-## The problem
+<p align="center">
+  <img src="submission/source/img/image1.png" width="620" alt="CAD render of the Dual-Shuttle Lizard: tracked chassis, gantry with lifting beam, two belt shovels and a fixed feed deck">
+  <br><em>Onshape model: tracked chassis, gantry and lifting beam, two shuttle carts with belt shovels, fixed feed deck at the back.</em>
+</p>
 
-Narrow-body lower holds are less than 1.2 m high, have an inverted-trapezoid cross-section and allow at most 600 kg/m² on the floor. Bags (20–32 kg, rigid cases, soft holdalls, long bags) are still stacked by agents kneeling inside the hold. Target: **≥ 12 bags/min** for both loading and unloading, without damaging bags or the aircraft.
+## Highlights
 
-## The concept
+| What | Result |
+|---|---|
+| **Throughput** | Loading **13.9 bags/min**, unloading an irregular stack **12.7 bags/min** (target ≥ 12) |
+| **Mass** | **316 kg → 195 kg**; lead ballast **110 kg → 0** compared with the team's first concept |
+| **Floor load** | Worst case **592 kg/m²** against a 600 kg/m² limit, across all checked load cases |
+| **Fits the hold** | Working height ≤ 1.10 m; turns in the door zone with about 1 cm to spare |
+| **Unloading messy stacks** | "Suck – drag – catch": a suction pad pulls each bag onto the shovel, so the shovel never wedges into the pile |
+| **Single source of truth** | One parameter table → 102 automated checks (0 failures), drawings, GIFs and FeatureScript CAD for 12 rigid bodies |
 
-A 195 kg tracked machine that works at the face of the baggage wall inside the hold:
+**Contents:** [How it works](#how-it-works) · [Design journey](#design-journey) · [How the project is built](#how-the-project-is-built) · [What the design taught me](#what-the-design-taught-me) · [Repository layout](#repository-layout) · [Running it](#running-it)
 
-- Bags arrive on the airport's flexible powered conveyor (FPC) through a short detachable bridge, run up a fixed deck and cross a lifting beam.
-- Two **belt shovels**, each on its own **shuttle cart** on the beam, alternate: one receives at the centreline while the other places a bag.
-- A **parallel four-bar** at each shovel root gives an upper and a lower working position, so the beam never touches the floor and no lead ballast is needed.
-- **Loading** — "track-style placement": the chassis drives forward, then backs out while the shovel belt runs forward at the same speed, leaving the bag in place.
-- **Unloading irregular stacks** — "suck–drag–catch": a suction pad on a swing arm grips the front face of a bag and drags it onto the shovel; the shovel never has to wedge under the stack.
+---
 
 ## How it works
 
 | Loading, layer by layer | Shovel-root parallel four-bar | Unloading: suck – drag – catch |
 |:---:|:---:|:---:|
-| ![front](docs/gifs/front_loading.gif) | ![fourbar](docs/gifs/fourbar.gif) | ![suck-drag](docs/gifs/suck_drag.gif) |
-| Two shuttles place bags in pairs; the beam rises one layer at a time and the end segments fold out above layer 1. | The shovel drops to the floor for layer 1 and rises flush with the beam for layers 2–3, staying level throughout. | A swing-arm suction pad grips the bag's front face and drags it onto the shovel; the belt then takes over. |
+| ![Front view: two shuttles placing bags in pairs, layer by layer](docs/gifs/front_loading.gif) | ![Side view: parallel four-bar lowering the shovel while it stays level](docs/gifs/fourbar.gif) | ![Top view: suction pad drags a bag onto the shovel](docs/gifs/suck_drag.gif) |
+| <sub>Two shuttles place bags in pairs. The beam rises one layer at a time; its end segments fold out above layer 1.</sub> | <sub>The shovel drops to the floor for layer 1 and sits flush with the beam for layers 2–3, staying level throughout.</sub> | <sub>A swing-arm suction pad grips the bag's front face and drags it onto the shovel; the belt then takes over.</sub> |
 
-The GIFs are schematic and generated from the same parameter table as the CAD and the checks: `python -I docs/anim/make_gifs.py`.
+1. **Feed.** Bags arrive on the airport's flexible powered conveyor (FPC), cross a short detachable bridge and run up a fixed deck at the back of the machine.
+2. **Receive.** The beam parks at a fixed receiving height; the shovel at the centreline catches the bag as it crosses the beam.
+3. **Place ("track-style").** The chassis drives forward to the wall, then backs out while the shovel belt runs forward at the same speed, so the bag stays where it was put. The two shovels work as a pair, one chassis stroke per two bags.
+4. **Unload.** Irregular stacks: suck – drag – catch. Neat stacks (fallback): the same track-style motion in reverse, with the shovel sliding under the bag.
 
-## Key numbers (from the automated verification, 102 checks, 0 failures)
+<table>
+  <tr>
+    <td align="center"><img src="submission/source/img/image3.png" width="260" alt="Model next to an operator for scale"><br><sub>With an operator for scale</sub></td>
+    <td align="center"><img src="submission/source/img/image4.png" width="260" alt="Front view of the gantry and both shovels"><br><sub>Front view</sub></td>
+    <td align="center"><img src="submission/source/img/image6.png" width="260" alt="Close-up of shovels and suction pads"><br><sub>Shovels and suction pads</sub></td>
+  </tr>
+</table>
 
-| Item | Value | Requirement |
+## Design journey
+
+The design went through one scrapped concept and four versions of the final one in about five days. Each step was triggered by a failed check or a structural review round ([`design/B2_结构评审.md`](design/B2_结构评审.md), decisions D1–D26 in [`facts.md`](facts.md)).
+
+| Version | Change | Outcome |
 |---|---|---|
-| Loading rate | 13.9 bags/min | ≥ 12 |
-| Unloading, irregular stack (suck–drag–catch) | 12.7 bags/min | ≥ 12 |
-| Machine mass (without bags) | 195 kg | design target ≤ 200 |
-| Worst-case floor pressure | 592 kg/m² | ≤ 600 |
-| Working height | ≤ 1.10 m | < 1.2 |
-
-All numbers are concept-level estimates from the parametric model; there was no physical testing.
+| v0 | First team concept: two 900 mm trays, 5 DOF each, on an L-frame → beam → rail → carriage → column chain | 316 kg with 110 kg lead, peak 576 kg/m², 10 interlock rules, weak cantilevers. **Scrapped** |
+| B2 v1 | Gantry with a lifting beam and belt shovels; "track-style" placement | Concept selected from three candidates |
+| B2 v2 | Shovels work in pairs; two-lane feed ramp with a diverter | Loading rate meets the target |
+| B2 v3 | Unloading switched to suck – drag – catch; passive compliant ball joint replaces a powered wrist | Irregular stacks handled without wedging into them |
+| B2 v4 | Single fixed deck, parallel four-bar at the shovel root, detachable bridge, no lead | **195 kg**, 102 checks, 0 failures |
+| CAD | Interface fixes found while modelling: roller guidance on the beam, taller beam, manual shovel fold, bag return path over the shovel root | Model and parameter table back in agreement |
 
 ## How the project is built
 
-The design was developed as a **single-source parametric pipeline**:
-
+```mermaid
+flowchart LR
+  F["facts.md<br/>constraints · sources · decisions"] --> T["design/B2_骨架.md<br/>parameter table"]
+  T --> C["check_b2.py<br/>102 checks"]
+  C -->|results written back| T
+  T --> D["draw_*.py<br/>drawings"]
+  T --> G["make_gifs.py<br/>README GIFs"]
+  T --> S["fs_tool.py sync"] --> FS["FeatureScript<br/>12 rigid bodies"] --> O["Onshape CAD"]
 ```
-facts.md                 constraints, sources, decision log (D1–D25)
-design/B2_骨架.md        THE parameter table  ──►  design/check_b2.py  ──►  verification results (written back)
-                                              ──►  design/draw_*.py    ──►  drawings
-                                              ──►  cad/fs_tool.py sync ──►  Onshape FeatureScript constants
-```
 
-- **One source of truth.** Every design number lives in one table. The verification script, the drawings and the CAD all read it, so a change propagates everywhere and is re-checked automatically (geometry, cycle time, floor pressure, joint loads).
-- **CAD as code.** The 3D model is written in Onshape **FeatureScript** (`cad/`), one Part Studio per rigid body (12 rigid bodies, 16 joints J01–J18 (J05, J06 retired)). A shared template provides standard parts (HIWIN-style linear guides, V-wheels, motors, sprockets, lugs, pins) and a self-check report.
-- **Automated CAD checks.** `cad/fs_tool.py` checks each part's bounding box against a skeleton baseline (details may be added, but parts may not grow or move) and verifies that the two mate connectors of every joint coincide across files.
+- **One number, one place.** Every design number lives in the parameter table. Changing it re-runs geometry, cycle-time, floor-pressure and joint-load checks, and updates the drawings, GIFs and CAD constants.
+- **CAD as code.** The model is written in Onshape FeatureScript, one Part Studio per rigid body (12 bodies, 16 joints). A shared template supplies standard parts (linear guides, wheels, motors, sprockets, lugs, pins) and prints a self-check report.
+- **Automated CAD checks.** `cad/fs_tool.py` compares each part's bounding box with a skeleton baseline (details may be added, parts may not grow or move) and checks that the two mate connectors of every joint coincide across files.
 
-Parametric three-view drawing generated from the table (`design/draw_b2.py`):
+<details>
+<summary>What the 102 checks cover</summary>
 
-![Three-view drawing](<design/B2_三视图.png>)
+| Group | Examples |
+|---|---|
+| Geometry | Reach to the wall on every layer, no collision with the hold walls, height under the ceiling and door, door-zone turning radius for every part |
+| Cycle time | Loading, fallback unloading and suck – drag – catch unloading, with acceleration and settling times |
+| Floor pressure | Load cases: shovels at the outermost position, asymmetric pairs, braking forward and backward, empty and stowed |
+| Strength | Beam bending and torsion, column buckling, guide and pin loads, lift chain, suction pull force, swing-arm bending |
+| Joint loads | A load table for every joint J01–J18 with the chosen component and its safety factor |
+
+Results live at the end of [`design/B2_骨架.md`](design/B2_骨架.md) (CHECK block).
+</details>
+
+<p align="center">
+  <img src="design/B2_三视图.png" width="620" alt="Parametric three-view drawing generated from the parameter table">
+  <br><em>Three-view drawing generated from the parameter table (<code>design/draw_b2.py</code>).</em>
+</p>
+
+## What the design taught me
+
+- **Short, closed load paths beat clever kinematics.** The first concept failed on a long chain of cantilevers, not on any single part. B2 keeps every load path to a few members and makes actuators work in tension.
+- **The floor limit is the real constraint.** The worst case sits at 592 of 600 kg/m², about 1 % margin, and it depends on a rule: the waiting shovel must rest its bag on the floor while the other receives. Without that rule the peak reaches about 690 kg/m².
+- **Not all of the hold is reachable.** The FPC's 90° turn and the backing space for one stroke leave roughly half of the forward hold length usable. This is a layout limit, not a strength one, and it is stated in the report.
+- **Friction is an assumption.** Tipping a bag out of a sloped corner relies on a rubber ring with μ = 0.8. At μ = 0.6 the hardest 25° wall case fails, so the fallback is to call an operator.
+- **Modelling catches what tables miss.** Building the CAD exposed rail orientations that could not hold a cart and a step that stopped bags returning over the shovel root. Both went back into the parameter table and the checks.
 
 ## Repository layout
 
-| Path | Contents |
-|---|---|
-| `facts.md` | Official constraints, aircraft/baggage data, industry references, decision log |
-| `design/` | Parameter table + verification results (`B2_骨架.md`), joint design (`B2_运动副.md`), design review rounds (`B2_结构评审.md`), scripts and drawings |
-| `cad/` | FeatureScript source per rigid body (`01_…`–`08_…`), template, baselines, `fs_tool.py` |
-| `submission/source/` | Report and slides (HTML) and the figure scripts |
-| `docs/explainers/` | Explanatory diagrams and the animation storyboard |
-| `docs/anim/`, `docs/gifs/` | GIF generator and the README animations |
-| `CLAUDE.md`, `AGENTS.md` | Working rules given to the AI assistants (kept as a record of the workflow) |
-
-Detailed design documents are written in **Chinese**; this README and the report are in English.
-
-## Reproduce the checks
-
-Python 3.10+ only, no extra packages:
-
-```bash
-python -I design/check_b2.py      # re-run all checks, rewrite the CHECK block in design/B2_骨架.md
-python -I design/draw_b2.py       # regenerate the three-view drawing
-python -I cad/fs_tool.py list     # list CAD files and their status
-python -I cad/fs_tool.py pairs    # check that joint connectors line up across rigid bodies
+```
+facts.md                 constraints, aircraft & baggage data, references, decision log (Chinese)
+design/
+  B2_骨架.md             parameter table + CHECK results          ← single source of truth
+  B2_运动副.md           every joint: structure, material, load path
+  B2_结构评审.md         structural review rounds 1–15
+  check_b2.py            automated verification (writes the CHECK block)
+  draw_*.py, *.png       drawings generated from the table
+cad/
+  01_…/ … 08_…/          FeatureScript per rigid body + skeleton baselines
+  _template.fs           palette, helpers, standard parts, self-check report
+  fs_tool.py             keys / sync / upgrade / check / list / pairs
+submission/source/       report and slides (HTML) + figure scripts
+docs/
+  gifs/, anim/           README GIFs and their generator
+  explainers/            explanatory diagrams and the animation storyboard
+CLAUDE.md, AGENTS.md     working rules given to the AI assistants
 ```
 
-To view the CAD: paste a `cad/**/FS_*.fs` file into an Onshape Feature Studio and add its feature to a Part Studio.
+Design documents are written in Chinese; this README, the report and the slides are in English.
 
-## Use of AI tools
+## Running it
 
-The design work used AI assistants (Anthropic Claude, OpenAI Codex) for drafting documents, writing verification scripts and FeatureScript code. Design decisions, review and final judgement were made by the team; the decision log in `facts.md` records who proposed what.
+Python 3.10+; the drawings and GIFs need `matplotlib`, `numpy` and `pillow`.
 
-## Next steps
+```bash
+python -I design/check_b2.py          # re-run all checks, rewrite the CHECK block
+python -I design/draw_b2.py           # regenerate the three-view drawing
+python -I docs/anim/make_gifs.py      # regenerate the README GIFs
+python -I cad/fs_tool.py list         # list CAD files and whether they have a baseline
+python -I cad/fs_tool.py pairs        # check that joint connectors line up across bodies
+```
 
-- MuJoCo simulation of the kinematics, the suction drag and the floor-pressure cases (planned in `sim/`).
+To see the model, paste a `cad/**/FS_*.fs` file into an Onshape Feature Studio, then add its feature to a Part Studio.
 
-## Not included
+**Status and next steps**
 
-Third-party reference material (official hackathon guidelines, Airbus *Aircraft Characteristics* manual, LD3 data sheets) is not redistributed; see the links in `facts.md`.
+- [x] Concept selection, parameter table and automated checks
+- [x] FeatureScript CAD for all 12 rigid bodies
+- [x] Report, slides, animation storyboard
+- [ ] MuJoCo model built from the rigid-body and joint tables (`sim/`)
+- [ ] Simulate the suction drag and the floor-pressure cases, compare with `check_b2.py`
+
+## How I worked
+
+- Design first, then optimise against the constraints; no number checking during brainstorming.
+- One parameter table and one decision log, so a change never has to be copied by hand.
+- AI-assisted: Claude Code and Codex drafted documents, verification scripts and FeatureScript; design decisions, reviews and the final calls were mine. The rules the assistants worked under are kept in `CLAUDE.md`.
 
 ## License
 
-[MIT](LICENSE)
+Code and documents: [MIT](LICENSE).
+
+## Credits
+
+Problem statement and judging criteria: SUTD ROAR Lab Hackathon 2026. Industry precedents for vacuum baggage handling are cited in [`facts.md`](facts.md).
+
+Built by [Babean](https://github.com/babean-cloud).
