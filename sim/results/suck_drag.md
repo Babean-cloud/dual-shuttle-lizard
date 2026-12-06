@@ -16,3 +16,12 @@ Trolley stroke 0.45 m in 2 s. Belt friction 0.4, pad ring friction 0.8. Bag 0.45
 
 Analytic check in `check_b2.py`: pull needed = μ_bag × g × 32 kg = 188 N against 297 N available (×1.58).
 Simplifications: belt not driven, nose roller modelled as a short ramp, rigid box bag, only the bag being pulled (no neighbours pressing on it).
+
+## Rounded nose sensitivity
+
+The two 32 kg cases use the same bag start position and pull sequence. The rounded nose follows the sloped upper run, and the belt is held stationary during the pull as in the fixed-ramp comparison.
+
+| Floor μ | Fixed ramp peak (N) | Rounded peak (N) | Fixed ramp pad slip (mm) | Rounded pad slip (mm) | Fixed ramp up | Rounded up |
+|---|---|---|---|---|---|---|
+| 0.6 | 287 | 288 | 1 | 0 | yes | yes |
+| 0.8 | 329 | 329 | 450 | 490 | no | no |

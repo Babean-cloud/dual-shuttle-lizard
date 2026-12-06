@@ -44,13 +44,53 @@ NOSE_POS = (_mid[0] - NOSE_T * math.sin(NOSE_A), _mid[1] - NOSE_T * math.cos(NOS
 
 ROBOT = 'contype="2" conaffinity="0"'           # robot parts touch bags only, not each other or the floor
 BLUE, DARK, ALU, BELT, ORANGE = ".23 .37 .55 1", ".15 .15 .17 1", ".78 .8 .82 1", ".12 .12 .12 1", ".9 .5 .15 1"
+NO_CONTACT = 'contype="0" conaffinity="0"'
+BELT_TILE_MAX = 0.01  # contact discretisation at the nose, not a physical belt joint
+BELT_PROXY_MASS = 1.0  # servo-proxy inertia, redistributed from the existing shovel mass
+NOSE_RADIUS = C.sh_lip / 2  # effective outer radius of the belt wrapped around the roller
+NOSE_CENTER_Y = C.sh_L - NOSE_RADIUS
+NOSE_DROP = C.sh_t - NOSE_RADIUS
+BELT_SLOPE = (math.atan2(NOSE_DROP, NOSE_CENTER_Y)
+              - math.asin(NOSE_RADIUS / math.hypot(NOSE_DROP, NOSE_CENTER_Y)))
+BELT_TANGENT_Y = NOSE_CENTER_Y + NOSE_RADIUS * math.sin(BELT_SLOPE)
+SLOPED_TOP_LENGTH = BELT_TANGENT_Y / math.cos(BELT_SLOPE)
 
 
 def f(*v):
     return " ".join(f"{x:.5f}" for x in v)
 
 
-def side(s):
+def belt_tiles(model):
+    body = model.body("belt_R")
+    return slice(body.geomadr[0], body.geomadr[0] + body.geomnum[0])
+
+
+def moving_belt(rounded_nose=False):
+    """One translating top plate, tiled so the loading test can remove support at the nose."""
+    # Start with spare tiles behind the root. As the plate travels, they supply the top run.
+    length = SLOPED_TOP_LENGTH if rounded_nose else C.sh_L
+    top_count = math.ceil(length / BELT_TILE_MAX)
+    pitch = length / top_count
+    feed_count = math.ceil(C.slice_d / pitch)
+    half_thickness = 0.001 if rounded_nose else C.sh_t / 2
+    tiles = "\n".join(
+        f'<geom name="belt_tile_R_{i + feed_count}" type="box" '
+        f'size="{f(C.sh_w/2, pitch/2, half_thickness)}" '
+        f'pos="{f(0, (i + 0.5) * pitch, -half_thickness)}" mass="0" '
+        f'rgba="{BELT}" friction="{C.mu_belt} 0.005 0.0001" {ROBOT}/>'
+        for i in range(-feed_count, top_count)
+    )
+    inertia = BELT_PROXY_MASS * (C.sh_w**2 + C.sh_L**2) / 12
+    tilt = f' euler="{f(-BELT_SLOPE, 0, 0)}"' if rounded_nose else ""
+    return f"""
+          <body name="belt_R" pos="{f(0, 0, SH_BOT + C.sh_t)}"{tilt}>
+            <inertial pos="{f(0, C.sh_L/2, 0)}" mass="{BELT_PROXY_MASS}" diaginertia="{f(inertia, inertia, inertia)}"/>
+            <joint name="belt_R" type="slide" axis="0 1 0" range="{f(0, C.slice_d)}"/>
+            {tiles}
+          </body>"""
+
+
+def side(s, driven_belt=False, rounded_nose=False):
     """Cart + four-bar + shovel + suction mechanism for one side (s = +1 right / +X, -1 left)."""
     n = "R" if s > 0 else "L"
     far = s * (C.sh_w / 2)                       # far side = away from the machine centreline
@@ -58,6 +98,25 @@ def side(s):
     arm_rng = f(-math.pi / 2 - 0.1, 0.1) if s > 0 else f(-0.1, math.pi / 2 + 0.1)
     pad_n = -1 if s > 0 else 1                   # pad face normal along the arm frame x
     y_tip = C.sh_L
+    shovel_mass = C.m_sh - 2
+    shovel_contact = ROBOT
+    top = f'<geom type="box" size="{f(C.sh_w/2 - 0.01, y_tip/2 - 0.01, 0.001)}" pos="{f(0, y_tip/2, SH_BOT + C.sh_t + 0.001)}" mass="0" rgba="{BELT}" {NO_CONTACT}/>'
+    nose = f"""<geom name="nose_{n}" type="box" size="{f(C.sh_w/2, NOSE_HALF, NOSE_T)}" pos="{f(0, *NOSE_POS)}" euler="{f(-NOSE_A, 0, 0)}"
+                mass="0.2" rgba="{ALU}" friction="{C.mu_belt} 0.005 0.0001" {ROBOT}/>"""
+    if driven_belt or rounded_nose:
+        shovel_mass -= BELT_PROXY_MASS
+        shovel_contact = NO_CONTACT
+        top = moving_belt(rounded_nose)
+    if rounded_nose:
+        # The cylinder stands in for the belt on the curved portion. Its surface
+        # speed matches the sloped top run via the joint constraint in robot_xml.
+        nose = f"""
+          <body name="nose_roller_R" pos="{f(0, NOSE_CENTER_Y, SH_BOT + NOSE_RADIUS)}">
+            <joint name="nose_roller_R" type="hinge" axis="1 0 0"/>
+            <geom name="nose_R" type="cylinder" size="{f(NOSE_RADIUS)}"
+                  fromto="{f(-C.sh_w/2, 0, 0, C.sh_w/2, 0, 0)}"
+                  mass="0.2" rgba="{BELT}" friction="{C.mu_belt} 0.005 0.0001" {ROBOT}/>
+          </body>"""
     return f"""
     <body name="cart_{n}" pos="{f(s * C.stow_x, 0, 0)}">
       <joint name="cart_{n}" type="slide" axis="1 0 0" range="{cart_rng}" damping="200"/>
@@ -68,10 +127,9 @@ def side(s):
         <body name="drop_{n}" pos="{f(0, DY, DY)}">
           <joint name="drop_{n}" type="hinge" axis="1 0 0" damping="1"/>
           <geom type="box" size="{f(0.04, 0.01, C.drp_hp/2 + 0.012)}" pos="{f(0, 0, -C.drp_hp/2)}" mass="{C.m_drp - 0.6}" rgba="{DARK}" {ROBOT}/>
-          <geom name="shovel_{n}" type="box" size="{f(C.sh_w/2, y_tip/2, C.sh_t/2)}" pos="{f(0, y_tip/2, SH_BOT + C.sh_t/2)}" mass="{C.m_sh - 2}" rgba="{ALU}" friction="{C.mu_belt} 0.005 0.0001" {ROBOT}/>
-          <geom type="box" size="{f(C.sh_w/2 - 0.01, y_tip/2 - 0.01, 0.001)}" pos="{f(0, y_tip/2, SH_BOT + C.sh_t + 0.001)}" mass="0" rgba="{BELT}" contype="0" conaffinity="0"/>
-          <geom name="nose_{n}" type="box" size="{f(C.sh_w/2, NOSE_HALF, NOSE_T)}" pos="{f(0, *NOSE_POS)}" euler="{f(-NOSE_A, 0, 0)}"
-                mass="0.2" rgba="{ALU}" friction="{C.mu_belt} 0.005 0.0001" {ROBOT}/>
+          <geom name="shovel_{n}" type="box" size="{f(C.sh_w/2, y_tip/2, C.sh_t/2)}" pos="{f(0, y_tip/2, SH_BOT + C.sh_t/2)}" mass="{shovel_mass}" rgba="{ALU}" friction="{C.mu_belt} 0.005 0.0001" {shovel_contact}/>
+          {top}
+          {nose}
           <body name="puller_{n}" pos="{f(far, y_tip - 0.05, SH_BOT + C.sh_t)}">
             <joint name="puller_{n}" type="slide" axis="0 1 0" range="{f(-C.pul_L, 0.10)}" damping="50"/>
             <geom type="box" size="{f(0.02, 0.04, 0.02)}" pos="{f(0, 0, 0.02)}" mass="1" rgba="{BLUE}" {ROBOT}/>
@@ -123,7 +181,7 @@ def bag_body(name, x, y, z, size=(0.45, 0.70, 0.33), m=None, rgba=".85 .64 .25 1
     </body>"""
 
 
-def robot_xml(bags="", base_y=0.0, zb=None, cam=""):
+def robot_xml(bags="", base_y=0.0, zb=None, cam="", *, driven_belt=False, rounded_nose=False):
     zb = C.zb_rcv if zb is None else zb
     base_mass = C.m_trk + C.m_drv + C.m_bat + C.m_frame + C.m_dk + C.m_lift + C.m_misc
     tracks = "".join(
@@ -140,6 +198,17 @@ def robot_xml(bags="", base_y=0.0, zb=None, cam=""):
     carriages = "".join(
         f'<geom type="box" size="{f(0.045, C.car_d/2, 0.16)}" pos="{f(s * C.col_x, C.col_y1 + C.car_d/2, 0.15)}" rgba="{DARK}" mass="{C.m_car/2}" {ROBOT}/>'
         for s in (-1, 1))
+    # Numerical servo gains for the translating plate. The real belt/drive is not sized here.
+    belt_actuator = (
+        f'\n    <position name="belt_R" joint="belt_R" kp="20000" kv="250" ctrlrange="{f(0, C.slice_d)}"/>'
+        if driven_belt or rounded_nose else ""
+    )
+    if driven_belt:
+        belt_actuator += '\n    <position name="level_R" joint="drop_R" kp="16000" kv="180"/>'
+    nose_coupling = (
+        f'\n    <joint joint1="nose_roller_R" joint2="belt_R" polycoef="{f(0, -1 / NOSE_RADIUS, 0, 0, 0)}" solref="0.002 1"/>'
+        if rounded_nose else ""
+    )
     return f"""<mujoco model="B2 dual-shuttle lizard">
   <compiler angle="radian" autolimits="true"/>
   <option timestep="0.001" integrator="implicitfast" cone="elliptic" impratio="10" gravity="0 0 -{G}"/>
@@ -165,17 +234,17 @@ def robot_xml(bags="", base_y=0.0, zb=None, cam=""):
         <geom type="box" size="{f(C.bm_L/2, C.bm_d/2, C.bm_h/2)}" pos="{f(0, C.bm_y0 + C.bm_d/2, C.bm_h/2)}" rgba="{BLUE}" mass="{C.m_bm - 4}" {ROBOT}/>
         {carriages}
         {fold(1)}{fold(-1)}
-        {side(1)}{side(-1)}
+        {side(1, driven_belt, rounded_nose)}{side(-1)}
       </body>
     </body>
     {bags}
   </worldbody>
   <equality>
     <connect body1="drop_R" body2="linklo_R" anchor="{f(0, 0, -C.drp_hp)}" solref="0.002 1"/>
-    <connect body1="drop_L" body2="linklo_L" anchor="{f(0, 0, -C.drp_hp)}" solref="0.002 1"/>
+    <connect body1="drop_L" body2="linklo_L" anchor="{f(0, 0, -C.drp_hp)}" solref="0.002 1"/>{nose_coupling}
   </equality>
   <actuator>
-    <position name="base_y" joint="base_y" kp="60000" ctrlrange="-1.5 1.5"/>
+    <position name="base_y" joint="base_y" kp="60000" ctrlrange="-1.5 1.5"/>{belt_actuator}
     <position name="lift" joint="lift" kp="40000" ctrlrange="{f(-zb + 0.005, 0.95 - zb)}"/>
     <position name="fold_R" joint="fold_R" kp="2000" ctrlrange="0 1.5708"/>
     <position name="fold_L" joint="fold_L" kp="2000" ctrlrange="0 1.5708"/>

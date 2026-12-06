@@ -43,17 +43,21 @@ def footprint():
     return cells, dx, dy
 
 
-def build(ms):
+def mass_geoms(ms):
+    return "\n".join(
+        f'<geom type="sphere" size="0.01" pos="{x:.4f} {y:.4f} {z:.4f}" mass="{m:.4f}" contype="0" conaffinity="0"/>'
+        for m, x, y, z in ms if m > 0)
+
+
+def build(ms, *, moving_parts="", timestep=0.001):
     cells, dx, dy = footprint()
     pads = "\n".join(
         f'<geom name="pad{k}" type="box" size="{dx/2:.5f} {dy/2:.5f} {PAD_T/2}" pos="{x:.5f} {y:.5f} {PAD_T/2}" mass="0" rgba=".2 .2 .2 1"/>'
         for k, (x, y) in enumerate(cells))
-    lumps = "\n".join(
-        f'<geom type="sphere" size="0.01" pos="{x:.4f} {y:.4f} {z:.4f}" mass="{m:.4f}" contype="0" conaffinity="0"/>'
-        for m, x, y, z in ms if m > 0)
+    lumps = mass_geoms(ms)
     xml = f"""
 <mujoco>
-  <option timestep="0.001" gravity="0 0 -{G}" cone="elliptic" impratio="10"/>
+  <option timestep="{timestep:g}" gravity="0 0 -{G}" cone="elliptic" impratio="10"/>
   <size memory="200M"/>
   <default><geom friction="1.2 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001"/></default>
   <worldbody>
@@ -61,6 +65,7 @@ def build(ms):
     <body name="robot" pos="0 0 0.0005"><freejoint/>
       {pads}
       {lumps}
+      {moving_parts}
     </body>
   </worldbody>
 </mujoco>"""

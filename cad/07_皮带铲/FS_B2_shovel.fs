@@ -6,9 +6,10 @@ import(path : "onshape/std/common.fs", version : "3095.0");
 //   + J12 铲侧铰耳 ×2 + J15 拖车同步带电机（根部块外侧）+ 同步带 / 带轮（10-17，走远心侧梁槽道）。B2_运动副 J12–J15。
 // 10-16 细化：侧梁前端加高成鼻辊轴座 + Ø6 鼻辊轴；导轨后端 / 前端橡胶缓冲块、后端限位开关（导轨前端截短 8 mm 让位）；
 //   J15 电机 + 支架板（原占位块取消）；根部块顶棱、侧梁前端竖棱倒圆。
-// 坐标同 B2_骨架 §0；FS 里单位 mm。零位：四杆上位，铲底 = zb_rcv，铲水平。远心侧 = 外侧（右件 +X）。
-// 侧视为楔形：带面从根部滚筒顶（约 z 197）斜降到鼻辊顶（铲底 + 约 sh_lip），所以 Ø50 滚筒不必伸到铲底以下。
-// 与 T06 铲根座的临时约定：根部块后面在 j04_moving_y + 14（止推面 +13 之后留 1 mm）；J12 铰心 (y 912, z 222)，
+// 坐标同 B2_骨架 §0；FS 里单位 mm。零位：四杆上位，名义铲底 = zsh，铲水平。远心侧 = 外侧（右件 +X）。
+// 底滑板可向下加厚作装配试调；按等待位里的实测间隙设值，并复核第 1 层及翻折姿态的净空。
+// 侧视为楔形：带面从根部滚筒顶斜降到鼻辊顶（名义铲底 + 约 sh_lip），所以 Ø50 滚筒不必伸到铲底以下。
+// 与 T06 铲根座的临时约定：根部块后面在 j04_moving_y + 14（止推面 +13 之后留 1 mm）；J12 两侧按同一铰心建模，
 //   铲侧铰耳夹在铲根座两只铰耳之内（各留 1 mm），铰销属于铲根座。正式值整合时再定。
 // 连接器 J12、J15 为临时坐标（骨架 §2.2），整合时只改坐标不改名。
 // 不属于本刚体：铲根座（含铰销、锁销）、吸盘拖车、摆臂、吸盘。
@@ -16,7 +17,7 @@ import(path : "onshape/std/common.fs", version : "3095.0");
 
 // ---------------------------------------------------------------- 参数（自动生成）
 // 在下一行列出要用的参数键（空格分隔，可以用 //+ 续行），然后运行 python -I cad/fs_tool.py sync cad/FS_<名>.fs
-// <<PARAMS stow_x sh_y0 sh_L sh_w sh_root_h sh_lip zsh pin_d sh_t pad_z
+// <<PARAMS stow_x sh_y0 sh_L sh_w sh_root_h sh_lip zsh pin_d sh_t pad_z lip_gap
 const P_stow_x = 250;   // stow_x = 0.25 m
 const P_sh_y0 = 905;   // sh_y0 = 0.905 m
 const P_sh_L = 620;   // sh_L = 0.62 m
@@ -27,6 +28,7 @@ const P_zsh = 170;   // zsh = 0.17 m
 const P_pin_d = 12;   // pin_d = 0.012 m
 const P_sh_t = 35;   // sh_t = 0.035 m
 const P_pad_z = 130;   // pad_z = 0.13 m
+const P_lip_gap = 10;   // lip_gap = 0.01 m
 // PARAMS>>
 
 // ---------------------------------------------------------------- 假设常量（参数表里没有、只影响外观的尺寸，mm）
@@ -644,6 +646,9 @@ export const b2Shovel = defineFeature(function(context is Context, id is Id, def
         // 勾上 = 左件（-X），不勾 = 右件（+X）。直接按 -X 坐标建，不经过镜像
         annotation { "Name" : "Left side", "Default" : false }
         definition.left is boolean;
+        annotation { "Name" : "Skid extension",
+                     "Description" : "Adds thickness below the existing UHMW skid for a floor-contact fit check." }
+        isLength(definition.skidExtension, { (millimeter) : [0, 0, P_lip_gap] } as LengthBoundSpec);
         annotation { "Name" : "Print check report", "Default" : false }
         definition.report is boolean;
     }
@@ -659,7 +664,9 @@ export const b2Shovel = defineFeature(function(context is Context, id is Id, def
         const tr = tray(context, id + "tray", s, g);
         const bl = belts(context, id + "belt", s, g);
         const nose = cylX(context, id + "nose", sx(s, c - g.hw + BEAM_W + 1), sx(s, c + g.hw - BEAM_W - 1), g.noseY, g.noseZ, NOSE_R);
-        const slide = boxMM(context, id + "slide", sx(s, c - g.hw), sx(s, c + g.hw), g.ry1, snubYZ(g)[0] - SNUB_R - 2, g.z0, g.z0 + SLIDE_T);   // 底滑板在张紧小辊前截止；再往前的铲尖底面是绕鼻辊的回程带（唇口）
+        // 只向下加厚；滑板顶面仍给回程带留出原有净空，长度也仍在张紧小辊前截止。
+        const slide = boxMM(context, id + "slide", sx(s, c - g.hw), sx(s, c + g.hw), g.ry1,
+                            snubYZ(g)[0] - SNUB_R - 2, g.z0 - definition.skidExtension / MM, g.z0 + SLIDE_T);
         const sk = skirts(context, id + "skirt", s, g);
         // J15 导轨（MGN15 级，10-16 细化）：侧装在远心侧梁外面，上下两面各一条 V 形滚道，拖车滑块包住它、中间夹两排钢珠
         const rail = railProfile(context, id + "rail", s, g);
@@ -711,4 +718,4 @@ export const b2Shovel = defineFeature(function(context is Context, id is Id, def
         {
             printReport(context, id, "B2 shovel" ~ t);
         }
-    }, { left : false, report : false });
+    }, { left : false, skidExtension : 0 * MM, report : false });

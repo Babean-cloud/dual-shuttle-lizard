@@ -106,6 +106,7 @@ The robot is rebuilt in MuJoCo straight from the parameter table ([`sim/`](sim/R
 | Test | Result |
 |---|---|
 | **Floor pressure, analytic vs contact** | Within **0.4 %** on all 9 load cases (worst case 592 → 590 kg/m²) |
+| **Track-style placement** ([results](sim/results/track_placement.md)) | On layer 1 with an ideal belt release edge, driving the belt cuts nominal landing error from **798 → 3.6 mm**. All 9 friction cases stay within **13.2 mm**. The fixed nose-ramp approximation fails to release the bag |
 | **Suction drag, nominal** (floor μ 0.6, 32 kg) | Succeeds, no pad slip; peak pull **287 N vs 297 N** suction. The analytic margin ×1.6 shrinks to about ×1.03 once the bag edge has to climb the shovel nose |
 | **Suction drag, sweep** | 32 kg bags fail at floor μ ≥ 0.8; 20 kg bags succeed up to μ 1.0 |
 | **Design rule confirmed** | With a soft servo on the swing arm the pad tears off; the indexing lock pin (J16) has to carry the ≈ 83 N·m drag torque |
@@ -135,7 +136,7 @@ cad/
   01_…/ … 08_…/          FeatureScript per rigid body + skeleton baselines
   _template.fs           palette, helpers, standard parts, self-check report
   fs_tool.py             keys / sync / upgrade / check / list / pairs
-sim/                     MuJoCo model built from the table, floor-pressure and suction tests
+sim/                     MuJoCo model, floor-pressure, placement and suction tests
 submission/source/       report and slides (HTML) + figure scripts
 docs/
   gifs/, anim/           README GIFs and their generator
@@ -162,6 +163,7 @@ Simulation (conda env with `mujoco`, see [`sim/README.md`](sim/README.md)):
 ```bash
 python sim/floor_pressure.py           # analytic vs MuJoCo floor pressure
 python sim/suck_drag.py                # suction drag test + GIF
+python -I sim/track_placement.py       # first-layer placement sweep + GIF
 python -m mujoco.viewer --mjcf sim/b2.xml
 ```
 
@@ -174,7 +176,8 @@ To see the model, paste a `cad/**/FS_*.fs` file into an Onshape Feature Studio, 
 - [x] Report, slides, animation storyboard
 - [x] MuJoCo model built from the rigid-body and joint tables (`sim/`)
 - [x] Floor-pressure cross-check and suction-drag sweep in MuJoCo
-- [ ] Loading with a driven belt, corner-bag tip-out, chassis on real tracks
+- [x] First-layer loading with a driven top run in MuJoCo
+- [ ] Corner-bag tip-out, chassis on real tracks
 
 ## How I worked
 

@@ -43,15 +43,21 @@ def schedule(t):
     return arm, pul, suck
 
 
-def setup(mu_floor, bag_mass):
+def setup(mu_floor, bag_mass, *, rounded_nose=False):
     zb = C.L1["zbb"]                              # layer-1 beam height: lower position puts the shovel on the floor
     tip = B.YC + B.DY + C.sh_L
     y_front = tip + B.NOSE + 0.003                # just beyond the nose ramp
     x = C.stow_x + CART
     bag = B.bag_body("bag", x, y_front + BAG[1] / 2, 0.0, size=BAG, m=bag_mass)
-    xml = B.robot_xml(bags=bag, zb=zb)
+    xml = B.robot_xml(bags=bag, zb=zb, rounded_nose=rounded_nose)
     m = mujoco.MjModel.from_xml_string(xml)
     m.geom_friction[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, "floor"), 0] = mu_floor
+    if rounded_nose:
+        # Keep the belt stopped during this comparison, as in the fixed-ramp baseline.
+        tiles = B.belt_tiles(m)
+        on_shovel = m.geom_pos[tiles, 1] >= 0
+        m.geom_contype[tiles] *= on_shovel
+        m.geom_rgba[tiles, 3] = on_shovel
     d = mujoco.MjData(m)
     q = lambda name: m.jnt_qposadr[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, name)]
     d.qpos[q("cart_R")] = CART
@@ -65,8 +71,8 @@ def setup(mu_floor, bag_mass):
     return m, d, act, q, y_front
 
 
-def run(mu_floor=C.mu_bag, bag_mass=C.bag_m_max, record=False):
-    m, d, act, q, y_front = setup(mu_floor, bag_mass)
+def run(mu_floor=C.mu_bag, bag_mass=C.bag_m_max, record=False, *, rounded_nose=False):
+    m, d, act, q, y_front = setup(mu_floor, bag_mass, rounded_nose=rounded_nose)
     bag = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "bag")
     pad = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "pad_R")
     sh = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, "shovel_R")
@@ -93,10 +99,24 @@ def run(mu_floor=C.mu_bag, bag_mass=C.bag_m_max, record=False):
     t = np.array(log["t"]); pull = np.array(log["pull"])
     drag = (t >= 2.0) & (t <= 4.0)
     moved_bag, moved_pad = y0_bag - y1_bag, y0_pad - y1_pad
-    shovel_top = d.geom_xpos[sh][2] + C.sh_t / 2
     tip_y = d.geom_xpos[sh][1] + C.sh_L / 2
+    shovel_top = d.geom_xpos[sh][2] + C.sh_t / 2
+    if rounded_nose:
+        # Evaluate the sloped belt height below the centre of the bag. The
+        # contact test also requires support from the upper run at the end.
+        along = np.clip(C.sh_L + d.xpos[bag][1] - tip_y, 0, B.BELT_TANGENT_Y)
+        shovel_top -= along * math.tan(B.BELT_SLOPE)
     upright = d.xmat[bag][8]
     on_shovel = d.xpos[bag][1] < tip_y and (d.xpos[bag][2] - BAG[2] / 2) > shovel_top - 0.02 and upright > 0.95
+    if rounded_nose:
+        tiles = B.belt_tiles(m)
+        bag_geom = m.body_geomadr[bag]
+        on_shovel = on_shovel and any(
+            contact.efc_address >= 0
+            and bag_geom in contact.geom
+            and any(tiles.start <= geom < tiles.stop for geom in contact.geom)
+            for contact in d.contact
+        )
     res = dict(mu=mu_floor, mass=bag_mass, peak=pull[drag].max(), mean=pull[drag].mean(),
                moved_bag=moved_bag, moved_pad=moved_pad, slip=moved_pad - moved_bag, on_shovel=on_shovel,
                overhang=d.xpos[bag][1] + BAG[1] / 2 - tip_y)
@@ -118,6 +138,26 @@ def main():
         md.append(f"| {r['mu']:.1f} | {r['mass']:.0f} | {r['peak']:.0f} | {r['mean']:.0f} | {r['moved_bag']:.3f} | {r['slip']*1000:.0f} | {'yes' if r['on_shovel'] else 'no'} |")
     md += ["", f"Analytic check in `check_b2.py`: pull needed = μ_bag × g × 32 kg = {C.mu_bag * 9.81 * C.bag_m_max:.0f} N against {B.F_SUCK:.0f} N available (×{B.F_SUCK/(C.mu_bag*9.81*C.bag_m_max):.2f}).",
            "Simplifications: belt not driven, nose roller modelled as a short ramp, rigid box bag, only the bag being pulled (no neighbours pressing on it)."]
+    md += [
+        "",
+        "## Rounded nose sensitivity",
+        "",
+        "The two 32 kg cases use the same bag start position and pull sequence. "
+        "The rounded nose follows the sloped upper run, and the belt is held stationary during the pull "
+        "as in the fixed-ramp comparison.",
+        "",
+        "| Floor μ | Fixed ramp peak (N) | Rounded peak (N) | Fixed ramp pad slip (mm) | "
+        "Rounded pad slip (mm) | Fixed ramp up | Rounded up |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for baseline in grid:
+        if baseline["mass"] == C.bag_m_max and baseline["mu"] in (0.6, 0.8):
+            rounded, _, _ = run(baseline["mu"], rounded_nose=True)
+            md.append(
+                f"| {baseline['mu']:.1f} | {baseline['peak']:.0f} | {rounded['peak']:.0f} | "
+                f"{baseline['slip']*1000:.0f} | {rounded['slip']*1000:.0f} | "
+                f"{'yes' if baseline['on_shovel'] else 'no'} | {'yes' if rounded['on_shovel'] else 'no'} |"
+            )
     (OUT / "suck_drag.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     for r in grid:
         print(f"mu {r['mu']:.1f} m {r['mass']:.0f}: peak {r['peak']:.0f} N, moved {r['moved_bag']:.3f} m, slip {r['slip']*1000:.0f} mm, on shovel {r['on_shovel']}")
