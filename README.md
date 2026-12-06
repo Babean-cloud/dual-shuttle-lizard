@@ -22,7 +22,7 @@ Conceptual design for the SUTD ROAR Lab Hackathon 2026. Two belt shovels share o
 | **Unloading messy stacks** | "Suck – drag – catch": a suction pad pulls each bag onto the shovel, so the shovel never wedges into the pile |
 | **Single source of truth** | One parameter table → 102 automated checks (0 failures), drawings, GIFs and FeatureScript CAD for 12 rigid bodies |
 
-**Contents:** [How it works](#how-it-works) · [Design journey](#design-journey) · [How the project is built](#how-the-project-is-built) · [What the design taught me](#what-the-design-taught-me) · [Repository layout](#repository-layout) · [Running it](#running-it)
+**Contents:** [How it works](#how-it-works) · [Design journey](#design-journey) · [How the project is built](#how-the-project-is-built) · [Simulation](#simulation-mujoco) · [What the design taught me](#what-the-design-taught-me) · [Repository layout](#repository-layout) · [Running it](#running-it)
 
 ---
 
@@ -94,12 +94,31 @@ Results live at the end of [`design/B2_骨架.md`](design/B2_骨架.md) (CHECK b
   <br><em>Three-view drawing generated from the parameter table (<code>design/draw_b2.py</code>).</em>
 </p>
 
+## Simulation (MuJoCo)
+
+The robot is rebuilt in MuJoCo straight from the parameter table ([`sim/`](sim/README.md)): 20 bodies, 19 joints, the shovel-root four-bar as a closed loop, suction as an adhesion actuator.
+
+<p align="center">
+  <img src="docs/gifs/sim_suck_drag.gif" width="560" alt="MuJoCo simulation: the swing arm turns in, the suction pad grips the bag and the trolley drags it onto the shovel">
+  <br><em>Suck – drag – catch in MuJoCo: arm turns in, pad grips, trolley drags the 32 kg bag 0.48 m onto the shovel, arm parks.</em>
+</p>
+
+| Test | Result |
+|---|---|
+| **Floor pressure, analytic vs contact** | Within **0.4 %** on all 9 load cases (worst case 592 → 590 kg/m²) |
+| **Suction drag, nominal** (floor μ 0.6, 32 kg) | Succeeds, no pad slip; peak pull **287 N vs 297 N** suction. The analytic margin ×1.6 shrinks to about ×1.03 once the bag edge has to climb the shovel nose |
+| **Suction drag, sweep** | 32 kg bags fail at floor μ ≥ 0.8; 20 kg bags succeed up to μ 1.0 |
+| **Design rule confirmed** | With a soft servo on the swing arm the pad tears off; the indexing lock pin (J16) has to carry the ≈ 83 N·m drag torque |
+
+---
+
 ## What the design taught me
 
 - **Short, closed load paths beat clever kinematics.** The first concept failed on a long chain of cantilevers, not on any single part. B2 keeps every load path to a few members and makes actuators work in tension.
 - **The floor limit is the real constraint.** The worst case sits at 592 of 600 kg/m², about 1 % margin, and it depends on a rule: the waiting shovel must rest its bag on the floor while the other receives. Without that rule the peak reaches about 690 kg/m².
 - **Not all of the hold is reachable.** The FPC's 90° turn and the backing space for one stroke leave roughly half of the forward hold length usable. This is a layout limit, not a strength one, and it is stated in the report.
 - **Friction is an assumption.** Tipping a bag out of a sloped corner relies on a rubber ring with μ = 0.8. At μ = 0.6 the hardest 25° wall case fails, so the fallback is to call an operator.
+- **Simulation shrinks margins that look comfortable on paper.** The suction drag has ×1.6 margin in the hand calculation and about ×1.03 in MuJoCo, because the bag has to climb the shovel nose. It is the next thing to fix: a lower nose angle, a stronger pad or a powered nose roller.
 - **Modelling catches what tables miss.** Building the CAD exposed rail orientations that could not hold a cart and a step that stopped bags returning over the shovel root. Both went back into the parameter table and the checks.
 
 ## Repository layout
@@ -116,6 +135,7 @@ cad/
   01_…/ … 08_…/          FeatureScript per rigid body + skeleton baselines
   _template.fs           palette, helpers, standard parts, self-check report
   fs_tool.py             keys / sync / upgrade / check / list / pairs
+sim/                     MuJoCo model built from the table, floor-pressure and suction tests
 submission/source/       report and slides (HTML) + figure scripts
 docs/
   gifs/, anim/           README GIFs and their generator
@@ -137,6 +157,14 @@ python -I cad/fs_tool.py list         # list CAD files and whether they have a b
 python -I cad/fs_tool.py pairs        # check that joint connectors line up across bodies
 ```
 
+Simulation (conda env with `mujoco`, see [`sim/README.md`](sim/README.md)):
+
+```bash
+python sim/floor_pressure.py           # analytic vs MuJoCo floor pressure
+python sim/suck_drag.py                # suction drag test + GIF
+python -m mujoco.viewer --mjcf sim/b2.xml
+```
+
 To see the model, paste a `cad/**/FS_*.fs` file into an Onshape Feature Studio, then add its feature to a Part Studio.
 
 **Status and next steps**
@@ -144,8 +172,9 @@ To see the model, paste a `cad/**/FS_*.fs` file into an Onshape Feature Studio, 
 - [x] Concept selection, parameter table and automated checks
 - [x] FeatureScript CAD for all 12 rigid bodies
 - [x] Report, slides, animation storyboard
-- [ ] MuJoCo model built from the rigid-body and joint tables (`sim/`)
-- [ ] Simulate the suction drag and the floor-pressure cases, compare with `check_b2.py`
+- [x] MuJoCo model built from the rigid-body and joint tables (`sim/`)
+- [x] Floor-pressure cross-check and suction-drag sweep in MuJoCo
+- [ ] Loading with a driven belt, corner-bag tip-out, chassis on real tracks
 
 ## How I worked
 
