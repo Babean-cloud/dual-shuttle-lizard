@@ -21,9 +21,9 @@ FEED_TIME = C.bag_L_avg / C.v_rcv
 END_TIME = 3.0
 RECEIVING_MODES = (
     "guarded", "suspended", "bypassed", "support lost", "hard stop",
-    "lift requests guarded", "post-transfer lift bypassed", "shimmed hard stop",
+    "lift requests guarded", "post-transfer lift bypassed",
 )
-SKID_TRIAL = 0.001  # downward extension of the floor contact proxy (m)
+SEATING_ALLOWANCE = 0.006  # effective downward travel beyond the nominal stop (m)
 SLOW_LATERAL_ACCELERATION = 0.4  # sensitivity input (m/s²)
 
 
@@ -85,13 +85,13 @@ def trace_receiving(mode, dt):
     fixed = C.masses({**case, "sh": [(0, 0, center_config[2]), waiting_config]})[:-2]
     # A frictionless shoe applies the vertical floor reaction at the centroid of
     # the weight removed by sup_frac in the analytic model.
-    limited = mode in ("hard stop", "shimmed hard stop")
-    hard_stop = f' limited="true" range="{-C.drp} 0.02" solreflimit="0.002 1"' if limited else ""
-    skid_extension = SKID_TRIAL if mode == "shimmed hard stop" else 0.0
+    allowance = 0.0 if mode == "hard stop" else SEATING_ALLOWANCE
+    lower_stop = -C.drp - allowance
     moving = f"""
     <body name="waiting" pos="{waiting_x} {reaction_y} {upper_bottom}">
-      <joint name="waiting_z" type="slide" axis="0 0 1"{hard_stop}/>
-      <geom name="shoe" type="sphere" size="0.025" pos="0 0 {0.025 - skid_extension}" mass="0" condim="1"
+      <joint name="waiting_z" type="slide" axis="0 0 1"
+             limited="true" range="{lower_stop} 0.02" solreflimit="0.002 1"/>
+      <geom name="shoe" type="sphere" size="0.025" pos="0 0 {0.025 + C.cad_wait_gap}" mass="0" condim="1"
             contype="2" conaffinity="1"/>
       {mass_geoms(waiting_parts)}
     </body>"""
@@ -141,10 +141,10 @@ def trace_receiving(mode, dt):
             # after touchdown. Damping lets the shoe settle against the floor.
             force = (1 - C.sup_frac) * waiting_weight - 35 * waiting_mass * d.qvel[dof]
         else:
-            if t <= C.t_drp or limited:
+            if t <= C.t_drp or not allowance:
                 target = motion(t, 0.0, -C.drp, C.t_drp)
             else:
-                target = motion(t - C.t_drp, -C.drp, -C.drp - C.lip_gap, C.t_set)
+                target = motion(t - C.t_drp, -C.drp, lower_stop, C.t_set)
             force = servo(d, joint, waiting_mass, target, G)
 
         bearing = (d.qpos[pos] <= -C.drp + C.lip_gap and abs(d.qvel[dof]) <= SEATED_SPEED
@@ -218,11 +218,11 @@ def write_results(runs):
         "The free chassis uses the same track cells, masses and floor stiffness as the static cross-check. "
         "The waiting shovel and its bag are a vertically guided mass with one normal floor contact at their "
         "combined centre in plan. On contact the actuator transitions to the support share used in the analytic model. "
-        "There is a short seating search of up to the design lip gap after nominal lowering. "
-        "A hard-stop comparison limits travel to the nominal stroke and omits the seating search. "
-        f"Its shimmed variant lowers the contact proxy by {SKID_TRIAL * 1000:g} mm. "
-        "The selected dimension is a simulation input. The required CAD setting depends on the assembly gap. "
-        "Floor unevenness, pad stiffness and the four-bar arc are outside this model.",
+        f"The contact proxy starts with the {C.cad_wait_gap * 1000:g} mm nominal-stop clearance measured "
+        f"in Onshape [D27]. The simulation allows up to {SEATING_ALLOWANCE * 1000:g} mm of effective extra "
+        "travel after nominal lowering. The hard-stop comparison uses the same clearance with zero extra travel. "
+        "This test assumes available compliance or travel. Actual loaded deflection, pad stiffness, floor "
+        "unevenness and the four-bar arc are outside this model.",
         "",
         "The centre bag enters as a linearly increasing vertical load at its final centre over one receiving belt "
         "stroke. This omits transfer impact and relative bag motion. The interlock model uses a near-bottom position, "
@@ -259,7 +259,6 @@ def write_results(runs):
         "hard stop": "Receiving, hard stop at nominal stroke",
         "lift requests guarded": "Receiving, lift requests interlocked",
         "post-transfer lift bypassed": "Receiving, forced lift after transfer",
-        "shimmed hard stop": f"Receiving, hard stop with {SKID_TRIAL * 1000:g} mm skid extension",
         "lateral": "Third layer, asymmetric lateral shift",
         "lateral slow": "Third layer, slower lateral shift",
     }
@@ -292,10 +291,9 @@ def plot_results(runs):
         "hard stop": "Hard stop",
         "lift requests guarded": "Lift requests blocked",
         "post-transfer lift bypassed": "Forced lift after transfer",
-        "shimmed hard stop": f"Hard stop with {SKID_TRIAL * 1000:g} mm extension",
     }
     fig, axes = plt.subplots(3, 1, figsize=(9, 7.5), layout="constrained")
-    colors = ["tab:green", "tab:blue", "tab:red", "tab:orange", "tab:purple", "tab:green", "tab:brown", "tab:cyan"]
+    colors = ["tab:green", "tab:blue", "tab:red", "tab:orange", "tab:purple", "tab:green", "tab:brown"]
     for name, dt, trace in runs:
         if name.startswith("lateral"):
             axes[2].plot(trace[:, 0], trace[:, 1], label=f"{dt * 1000:g} ms, {name.removeprefix('lateral').strip() or 'nominal'}")

@@ -103,6 +103,11 @@ The robot is rebuilt in MuJoCo straight from the parameter table ([`sim/`](sim/R
   <br><em>Suck – drag – catch in MuJoCo: arm turns in, pad grips, trolley drags the 32 kg bag 0.48 m onto the shovel, arm parks.</em>
 </p>
 
+<p align="center">
+  <img src="docs/gifs/sim_loading_cycle_placement.gif" width="560" alt="MuJoCo simulation of the two shovels sliding along the floor, advancing with two bags, and leaving both bags on the floor as the chassis retreats">
+  <br><em>Paired first-layer placement in MuJoCo. Both shovels touch down, advance with the bags, leave them behind during retreat, and lift clear.</em>
+</p>
+
 | Test | Result |
 |---|---|
 | **Floor pressure, analytic vs contact** | Within **0.4 %** on all 9 load cases (worst case 592 → 590 kg/m²) |
@@ -110,6 +115,25 @@ The robot is rebuilt in MuJoCo straight from the parameter table ([`sim/`](sim/R
 | **Suction drag, nominal** (floor μ 0.6, 32 kg) | Succeeds, no pad slip; peak pull **287 N vs 297 N** suction. The analytic margin ×1.6 shrinks to about ×1.03 once the bag edge has to climb the shovel nose |
 | **Suction drag, sweep** | 32 kg bags fail at floor μ ≥ 0.8; 20 kg bags succeed up to μ 1.0 |
 | **Design rule confirmed** | With a soft servo on the swing arm the pad tears off; the indexing lock pin (J16) has to carry the ≈ 83 N·m drag torque |
+
+### Full-hold loading
+
+<p align="center">
+  <img src="docs/gifs/sim_full_hold.gif" width="560" alt="MuJoCo simulation of the whole forward hold: bags enter through the door on the conveyor, turn, and are stacked slice by slice from the deep end">
+  <br><em>Continuous feed through the door (FPC, 90° turn, bridge, deck) and slice-by-slice stacking from the deep end; every bag settles under MuJoCo physics in the LD3-45 liner (<code>cad/HOLD.stl</code>). <a href="sim/results/full_hold.mp4">MP4</a></em>
+</p>
+
+[`sim/full_hold.py`](sim/full_hold.py) loads every slice the machine can reach (4 slices, 3.2 m of the 8.15 m forward hold) with randomly mixed bags of the six types, three seeds per stacking rule ([results](sim/results/full_hold.md)):
+
+| Stacking rule | Bags | Volume fill | Rate incl. slice changes | Bags tilted > 20° |
+|---|---|---|---|---|
+| As planned: every layer packed to the hold width | 44 | 50–51 % | 12.7–13.1 bags/min | **15–21** |
+| Support-aware: upper rows ≤ 0.2 m wider than the row below | 30–37 | 35–43 % | 11.7–12.3 bags/min | 0 |
+| **Spread**: support-aware, outer bags pushed to the walls | **40–41** | **47 %** | 11.7–12.4 bags/min | **0–2** |
+
+- The slot plan behind the 13.9 bags/min design rate does not stand up on its own: second-layer outer bags overhang the sloped liner, lean over at 45°, and the third layer topples on them.
+- Spreading every row to the walls keeps 93 % of the bags for almost no tipping, but the whole-hold average drops to **about 12 bags/min**, right at the requirement, because odd-sized rows need single-bag trips and every slice costs a chassis move.
+- Bags are rigid boxes here, so the tipping is pessimistic; real soft bags settle into the corner wedge. The robot is kinematic in this run; the placement mechanics and cycle pressures are covered by the tests above.
 
 ---
 
@@ -120,6 +144,7 @@ The robot is rebuilt in MuJoCo straight from the parameter table ([`sim/`](sim/R
 - **Not all of the hold is reachable.** The FPC's 90° turn and the backing space for one stroke leave roughly half of the forward hold length usable. This is a layout limit, not a strength one, and it is stated in the report.
 - **Friction is an assumption.** Tipping a bag out of a sloped corner relies on a rubber ring with μ = 0.8. At μ = 0.6 the hardest 25° wall case fails, so the fallback is to call an operator.
 - **Simulation shrinks margins that look comfortable on paper.** The suction drag has ×1.6 margin in the hand calculation and about ×1.03 in MuJoCo, because the bag has to climb the shovel nose. It is the next thing to fix: a lower nose angle, a stronger pad or a powered nose roller.
+- **A whole hold is harder than one cycle.** Every single-pair check passes, yet stacking 44 mixed bags shows that the planned slot positions tip at the sloped walls, and the realistic whole-hold rate is about 12 bags/min, not 13.9. Stacking rules belong in the design, not only in the controller.
 - **Modelling catches what tables miss.** Building the CAD exposed rail orientations that could not hold a cart and a step that stopped bags returning over the shovel root. Both went back into the parameter table and the checks.
 
 ## Repository layout
