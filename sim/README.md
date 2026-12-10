@@ -11,6 +11,7 @@ Design values come from `design_link.py`, which imports `design/check_b2.py` as 
 | `suck_drag.py` | Dynamic test of suck – drag – catch, with a sweep over floor friction and bag mass |
 | `track_placement.py` | First-layer loading with a driven shovel top run, with a floor/belt friction sweep and a fixed-ramp comparison |
 | `full_hold.py` | Whole forward hold: continuous feed through the door (FPC, turn, bridge, deck), kinematic robot on the `check_b2` cycle timeline, slice-by-slice stacking from the deep end, physics settling in the LD3-45 liner (`cad/HOLD.stl`); compares three stacking rules over three seeds |
+| `full_hold_unload.py` | Whole-hold unloading of the pile left by `full_hold.py`: slice by slice from the door side, suction drag with a pad saturated at 297 N (tear-off → track fallback), catch and hand-over; compares 0.8 s and 1.2 s drag over three seeds |
 | `render.py` | Offscreen stills and GIFs |
 | `results/` | Tables and plots written by the scripts |
 
@@ -46,6 +47,14 @@ Design values come from `design_link.py`, which imports `design/check_b2.py` as 
 - **Spread** (support-aware, outer bags against the walls): 40–41 bags, 47 % fill, 0–2 tilted, 11.7–12.4 bags/min. The whole-hold average is about 12 bags/min against the 13.9 steady-state design rate, because odd rows need single-bag trips and each slice costs a chassis move.
 - Simplifications: kinematic, contact-free robot; bags released at the shovel; rigid boxes (more prone to tipping than soft bags); MuJoCo needs `body_contype` enabled as well as `geom_contype` when a body's contacts are switched on at run time.
 
+**Full-hold unloading** ([0.8 s](results/full_hold_unload.md) · [1.2 s](results/full_hold_unload_tdrag1.2.md) · [MP4](results/full_hold_unload.mp4) · [GIF](../docs/gifs/sim_full_hold_unload.gif))
+
+- The loaded pile (spread rule, ±30 mm / ±3° placement error) is unloaded from the door side, top layer first, one bag per shovel per pair.
+- **0.8 s drag (design):** 10–15 of 40–41 bags caught by suction; 16–22 pad tear-offs; 8.9–9.4 bags/min.
+- **1.2 s drag:** 17–20 caught; 7–10 tear-offs, but more bags slide off the shovel or disturb neighbours; rate unchanged at 8.9–9.4 bags/min, because the saved fallbacks pay for the slower drag.
+- Heavy bags are the limit: 32 kg needs about 188 N of floor friction plus about 130 N of acceleration at 0.8 s, above the 297 N suction. Whole-hold unloading reaches about 9 bags/min against the 12.7 bags/min steady-state design rate.
+- Simplifications: kinematic robot, only the pulling shovel collides; saturated-spring pad; rigid boxes; fallbacks charged as two chassis strokes, not simulated. Seeds run in parallel with `--seed N` and are merged with `--merge`; contact-free bags are refreshed on the frame clock even without video (otherwise outbound bags never leave and the run does not end).
+
 **Suck – drag – catch** ([`results/suck_drag.md`](results/suck_drag.md)):
 
 - Nominal case (floor μ 0.6, 32 kg): the bag is dragged 0.48 m onto the shovel with no pad slip. The peak trolley force is 287 N against 297 N of suction, a far thinner margin than the analytic ×1.6 (188 N needed). The extra load comes from the bag edge climbing the shovel nose and from acceleration, which the analytic check ignores.
@@ -67,6 +76,7 @@ python sim/floor_pressure.py               # analytic vs MuJoCo floor pressure
 python -I sim/pressure_transient.py        # transient pressure and receiving interlock
 python -I sim/loading_cycle.py             # one-pair loading baseline and pressure
 python -I sim/full_hold.py                 # whole-hold loading, 3 rules x 3 seeds (+ GIF / MP4 for the spread rule)
+python -I sim/full_hold_unload.py          # whole-hold unloading, 3 seeds at 0.8 s drag (+ GIF / MP4); --t-drag 1.2 for the slower drag
 python -I sim/loading_cycle.py --gif       # paired skid seating, advance, lay-down and lift-off
 python sim/suck_drag.py                    # suction drag test + docs/gifs/sim_suck_drag.gif
 python -I sim/track_placement.py           # placement sweep + docs/gifs/sim_track_placement.gif

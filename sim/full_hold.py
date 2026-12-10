@@ -278,7 +278,8 @@ def build_model(plan, types):
 
 
 # ---------------------------------------------------------------- run
-def run(seed=1, video=True, rule="plan"):
+def run(seed=1, video=True, rule="plan", jitter=0.0):
+    """jitter > 0: each bag set back towards the door by up to `jitter` m within its slice (uneven faces of a hand-stacked pile, facts [B5])."""
     plan, types, n_slices = plan_hold(seed, rule)
     tl = build_timeline(plan)
     m = build_model(plan, types)
@@ -302,6 +303,7 @@ def run(seed=1, video=True, rule="plan"):
     carry_t = {j: (t, s) for t, kind, j, s in tl.events if kind == "carry"}
     release_t = {j: (t, s) for t, kind, j, s in tl.events if kind == "release"}
     state = ["wait"] * len(plan)
+    jrng = random.Random(1000 + seed)
     rel_pose = {}
 
     def set_robot(st):
@@ -398,6 +400,11 @@ def run(seed=1, video=True, rule="plan"):
                 if top > -1.0:
                     d.qpos[a + 2] = top + p["H"] / 2 + 0.004
                 mujoco.mj_kinematics(m, d)
+            if jitter > 0:
+                a = bag_q[j]
+                slack = max(0.0, C.slice_d - plan[j]["L"] - 0.005)   # only into the free space on the door side
+                d.qpos[a + 1] -= jrng.uniform(0.0, min(jitter, slack))
+                mujoco.mj_kinematics(m, d)
             rel_pose[j] = d.qpos[bag_q[j]:bag_q[j] + 3].copy()
         mujoco.mj_step(m, d)
         if d.time >= t_frame:
@@ -417,6 +424,8 @@ def run(seed=1, video=True, rule="plan"):
         tgt = np.array([p["x"], p["y"], p["z"] + p["H"] / 2])
         res.append(dict(j=j, dxy=float(np.linalg.norm(pos[:2] - tgt[:2])), dz=float(pos[2] - tgt[2]),
                         tilt=math.degrees(math.acos(max(-1, min(1, up))))))
+    run.last = dict(m=m, d=d, plan=plan, bag_b=bag_b, bag_q=bag_q, bag_v=bag_v, bag_g=bag_g, qa=qa, rob_dofs=rob_dofs,
+                    drop=drop, fpc_mocap=fpc_mocap, bridge_mocap=bridge_mocap, cam=cam, opt=opt)
     return plan, types, n_slices, tl, res, frames, (log_t, log_n)
 
 

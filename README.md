@@ -135,6 +135,25 @@ The robot is rebuilt in MuJoCo straight from the parameter table ([`sim/`](sim/R
 - Spreading every row to the walls keeps 93 % of the bags for almost no tipping, but the whole-hold average drops to **about 12 bags/min**, right at the requirement, because odd-sized rows need single-bag trips and every slice costs a chassis move.
 - Bags are rigid boxes here, so the tipping is pessimistic; real soft bags settle into the corner wedge. The robot is kinematic in this run; the placement mechanics and cycle pressures are covered by the tests above.
 
+### Full-hold unloading
+
+<p align="center">
+  <img src="docs/gifs/sim_full_hold_unload.gif" width="560" alt="MuJoCo simulation of unloading the whole forward hold: the robot pulls bags from the stacked pile slice by slice from the door side and sends them out along the conveyor">
+  <br><em>The pile left by the loading run (spread rule, ±30 mm / ±3° placement error per bag) is emptied slice by slice from the door side, top layer first: suck, drag onto the shovel, catch, hand over to the deck. <a href="sim/results/full_hold_unload.mp4">MP4</a></em>
+</p>
+
+[`sim/full_hold_unload.py`](sim/full_hold_unload.py) drags each bag with a pad modelled as a stiff spring saturated at the 297 N suction limit. A demand above the limit for more than 150 ms tears the pad off, and the bag falls back to track-style insertion, charged as two extra chassis strokes. Three seeds per drag time ([0.8 s](sim/results/full_hold_unload.md), [1.2 s](sim/results/full_hold_unload_tdrag1.2.md)):
+
+| Drag time | Bags | Caught by suction | Pad tore off | Not on the shovel | Bag tilted, skipped | Rate |
+|---|---|---|---|---|---|---|
+| 0.8 s (design) | 40–41 | **10–15** | 16–22 | 4–5 | 3–9 | 8.9–9.4 bags/min |
+| 1.2 s | 40–41 | **17–20** | 7–10 | 5–12 | 4–8 | 8.9–9.4 bags/min |
+
+- At the design drag time, suction alone catches only about a third of the bags. A 32 kg bag needs about 188 N against floor friction plus about 130 N to accelerate it over 0.8 s, which exceeds the 297 N the pad can hold.
+- A slower drag halves the tear-offs, but the saved fallbacks only pay for the extra drag time, so the rate stays about the same. More bags then slide off the shovel or nudge their neighbours.
+- The whole-hold unloading rate is **about 9 bags/min** against the 12.7 bags/min steady-state design rate. Suction is a weak point for heavy bags: a stronger pad, or pulling heavy bags with the track instead, is the next design question.
+- Simplifications: kinematic robot (only the pulling shovel collides); the pad is a saturated spring on the bag face, not the full arm chain of `suck_drag.py`; rigid boxes; fallbacks are charged time but not simulated, so the rate is optimistic.
+
 ---
 
 ## What the design taught me
@@ -144,7 +163,7 @@ The robot is rebuilt in MuJoCo straight from the parameter table ([`sim/`](sim/R
 - **Not all of the hold is reachable.** The FPC's 90° turn and the backing space for one stroke leave roughly half of the forward hold length usable. This is a layout limit, not a strength one, and it is stated in the report.
 - **Friction is an assumption.** Tipping a bag out of a sloped corner relies on a rubber ring with μ = 0.8. At μ = 0.6 the hardest 25° wall case fails, so the fallback is to call an operator.
 - **Simulation shrinks margins that look comfortable on paper.** The suction drag has ×1.6 margin in the hand calculation and about ×1.03 in MuJoCo, because the bag has to climb the shovel nose. It is the next thing to fix: a lower nose angle, a stronger pad or a powered nose roller.
-- **A whole hold is harder than one cycle.** Every single-pair check passes, yet stacking 44 mixed bags shows that the planned slot positions tip at the sloped walls, and the realistic whole-hold rate is about 12 bags/min, not 13.9. Stacking rules belong in the design, not only in the controller.
+- **A whole hold is harder than one cycle.** Every single-pair check passes, yet stacking 44 mixed bags shows that the planned slot positions tip at the sloped walls, and the realistic whole-hold rate is about 12 bags/min, not 13.9. Unloading the same pile drops to about 9 bags/min, because suction cannot hold heavy bags at the design drag speed. Stacking rules and fallbacks belong in the design, not only in the controller.
 - **Modelling catches what tables miss.** Building the CAD exposed rail orientations that could not hold a cart and a step that stopped bags returning over the shovel root. Both went back into the parameter table and the checks.
 
 ## Repository layout
